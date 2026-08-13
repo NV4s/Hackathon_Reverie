@@ -1,11 +1,14 @@
-"""Train every (feature set x model) combination and record the results.
+"""Train every (equipment tier x model) combination and record the results.
 
-Three feature sets (admission, after_sem1, all) x three estimators
-(logistic regression, random forest, gradient boosting) = nine fits.
+Three tiers (conversation, plus_scale, plus_clinical) x three estimators
+(logistic regression, random forest, histogram gradient boosting) = nine fits.
 
-Cross-validated macro-F1 on the training split drives model selection; the
-held-out test split is scored once, in evaluate.py, and never used to choose
-anything.
+Cross-validated ROC-AUC on the training split drives model selection. ROC-AUC
+is the right selection metric here because the deliverable is a *ranking*: a
+screening site works down the list until it runs out of test kits, so what
+matters is whether higher-risk people sort above lower-risk people, not
+whether a particular probability crosses 0.5. The held-out test split is
+scored once, in evaluate.py, and never used to choose anything.
 
 Usage:
     python src/train.py
@@ -17,7 +20,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
@@ -27,39 +30,37 @@ import preprocess as P  # noqa: E402
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 CV_FOLDS = 5
+SELECTION_METRIC = "roc_auc"
 
 
 def build_estimators() -> dict:
-    """Three models spanning the bias/variance range.
+    """Three models spanning the interpretability/flexibility range.
 
-    Every one gets balanced class weights. The target is skewed (50% Graduate,
-    32% Dropout, 18% Enrolled) and the minority classes are the ones we care
-    about, so leaving weights at default would buy accuracy by ignoring them.
-    Class weighting is preferred over resampling here because it leaves the
-    data untouched and keeps predicted probabilities interpretable, which the
-    risk-tiering recommendation depends on.
+    Only 13.9% of the sample has diabetes. The linear and random forest models
+    get balanced class weights so the minority class is not simply ignored;
+    HistGradientBoosting has no class_weight parameter, so it is fitted
+    unweighted and its behaviour is reported as-is rather than quietly patched.
 
-    GradientBoostingClassifier has no class_weight parameter, so it is fitted
-    unweighted and its behaviour on the minority classes is reported as-is
-    rather than quietly patched.
+    Class weighting is preferred over resampling because it leaves the data
+    untouched and, combined with the calibration check in evaluate.py, keeps
+    the ranking interpretable -- which the screening tool depends on.
     """
     return {
         "logistic_regression": LogisticRegression(
-            max_iter=2000,
+            max_iter=1000,
             class_weight="balanced",
             random_state=P.RANDOM_STATE,
         ),
         "random_forest": RandomForestClassifier(
-            n_estimators=400,
-            min_samples_leaf=2,
+            n_estimators=200,
+            min_samples_leaf=5,
             class_weight="balanced",
             n_jobs=-1,
             random_state=P.RANDOM_STATE,
         ),
-        "gradient_boosting": GradientBoostingClassifier(
-            n_estimators=300,
-            learning_rate=0.05,
-            max_depth=3,
+        "hist_gradient_boosting": HistGradientBoostingClassifier(
+            max_iter=300,
+            learning_rate=0.06,
             random_state=P.RANDOM_STATE,
         ),
     }
@@ -70,14 +71,15 @@ def main() -> None:
 
     df = P.load_raw()
     X_train, X_test, y_train, y_test = P.get_split(df)
-    print(f"Train: {len(X_train):,} rows   Test: {len(X_test):,} rows\n")
+    print(f"Train: {len(X_train):,} rows   Test: {len(X_test):,} rows")
+    print(f"Diabetes prevalence in training data: {y_train.mean():.2%}\n")
 
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=P.RANDOM_STATE)
     results = {}
 
-    for set_name, features in P.FEATURE_SETS.items():
-        print(f"[{set_name}] {len(features)} features")
-        results[set_name] = {"n_features": len(features), "models": {}}
+    for tier_name, features in P.FEATURE_SETS.items():
+        print(f"[{tier_name}] {len(features)} features")
+        results[tier_name] = {"n_features": len(features), "models": {}}
 
         for model_name, estimator in build_estimators().items():
             pipeline = P.make_pipeline(features, estimator)
@@ -88,27 +90,27 @@ def main() -> None:
                 X_train[features],
                 y_train,
                 cv=cv,
-                scoring="f1_macro",
+                scoring=SELECTION_METRIC,
                 n_jobs=-1,
             )
             elapsed = time.perf_counter() - start
 
-            results[set_name]["models"][model_name] = {
-                "cv_f1_macro_mean": float(np.mean(scores)),
-                "cv_f1_macro_std": float(np.std(scores)),
+            results[tier_name]["models"][model_name] = {
+                "cv_roc_auc_mean": float(np.mean(scores)),
+                "cv_roc_auc_std": float(np.std(scores)),
                 "cv_scores": [float(s) for s in scores],
                 "fit_seconds": round(elapsed, 2),
             }
             print(
-                f"  {model_name:20s} macro-F1 {np.mean(scores):.4f} "
+                f"  {model_name:24s} ROC-AUC {np.mean(scores):.4f} "
                 f"(+/- {np.std(scores):.4f})  [{elapsed:.1f}s]"
             )
 
         best = max(
-            results[set_name]["models"].items(),
-            key=lambda kv: kv[1]["cv_f1_macro_mean"],
+            results[tier_name]["models"].items(),
+            key=lambda kv: kv[1]["cv_roc_auc_mean"],
         )
-        results[set_name]["best_model"] = best[0]
+        results[tier_name]["best_model"] = best[0]
         print(f"  -> best: {best[0]}\n")
 
     output = {
@@ -117,7 +119,8 @@ def main() -> None:
         "test_size": P.TEST_SIZE,
         "n_train": len(X_train),
         "n_test": len(X_test),
-        "selection_metric": "f1_macro",
+        "train_prevalence": float(y_train.mean()),
+        "selection_metric": SELECTION_METRIC,
         "feature_sets": results,
     }
 

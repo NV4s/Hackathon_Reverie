@@ -1,20 +1,14 @@
-"""Score the selected models on the held-out test set and build the figures.
+"""Score the selected models on held-out data and build the figures.
 
-train.py chose a model per feature set using cross-validation on the training
-split only. This script fits those choices on the full training split and
-touches the test set once.
+train.py chose a model per equipment tier using cross-validation on the
+training split only. This script fits those choices on the full training split
+and touches the test set once.
 
-It also runs two robustness checks that the report depends on:
-
-  1. A leakage probe. 'Debtor' and 'Tuition fees up to date' are treated as
-     admission-time features, but the upstream documentation does not say
-     when they were recorded. If they actually reflect status later in the
-     year, they smuggle future information into the admission model. Refitting
-     without them bounds how much of that model's performance rests on them.
-
-  2. A dropout-recall sweep. Macro-F1 treats all three classes alike, but an
-     early-warning system lives or dies on catching students who leave, so
-     recall on Dropout is reported separately at several alert thresholds.
+Beyond the usual metrics it produces the number that actually matters to a
+screening programme: the **screening yield curve**. A site with a fixed number
+of test kits works down a risk-ranked list until the kits run out, so the
+operational question is "of the people we test, how many turn out to have
+diabetes?" -- compared against handing kits out at random.
 
 Usage:
     python src/evaluate.py
@@ -31,11 +25,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from sklearn.base import clone  # noqa: E402
+from sklearn.calibration import calibration_curve  # noqa: E402
 from sklearn.inspection import permutation_importance  # noqa: E402
 from sklearn.metrics import (  # noqa: E402
-    classification_report,
-    confusion_matrix,
-    f1_score,
+    average_precision_score,
+    brier_score_loss,
+    roc_auc_score,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -47,12 +42,19 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = ROOT / "figures"
 
-CLASS_ORDER = ["Dropout", "Enrolled", "Graduate"]
-SET_LABELS = {
-    "admission": "At admission\n(24 features)",
-    "after_sem1": "After semester 1\n(30 features)",
-    "all": "After semester 2\n(36 features)",
+TIER_LABELS = {
+    "conversation": "Conversation only\n(17 questions, $0)",
+    "plus_scale": "+ scale & tape measure\n(18 features, ~$30)",
+    "plus_clinical": "+ BP cuff & lab history\n(21 features, clinic)",
 }
+TIER_COLORS = {
+    "conversation": "#2b7a78",
+    "plus_scale": "#c9752f",
+    "plus_clinical": "#3b5f8a",
+}
+
+# Capacities to report in the yield table: share of attendees a site can test.
+CAPACITIES = [0.05, 0.10, 0.20, 0.30, 0.50]
 
 plt.rcParams.update({"figure.dpi": 150, "font.size": 9, "savefig.bbox": "tight"})
 
@@ -65,59 +67,93 @@ def load_cv_results() -> dict:
 
 
 def fit_selected_models(cv_results, X_train, y_train):
-    """Refit each feature set's cross-validation winner on the full train split.
+    """Refit each tier's cross-validation winner on the full training split.
 
-    The estimator is cloned per feature set. Pipeline does not copy the steps
-    handed to it, so reusing one estimator object across the three sets would
-    leave all three pipelines pointing at the same fitted model.
+    The estimator is cloned per tier. Pipeline does not copy the steps handed
+    to it, so reusing one estimator object across tiers would leave all three
+    pipelines pointing at the same fitted model.
     """
     estimators = T.build_estimators()
     fitted = {}
-    for set_name, features in P.FEATURE_SETS.items():
-        best_name = cv_results["feature_sets"][set_name]["best_model"]
+    for tier_name, features in P.FEATURE_SETS.items():
+        best_name = cv_results["feature_sets"][tier_name]["best_model"]
         pipeline = P.make_pipeline(features, clone(estimators[best_name]))
         pipeline.fit(X_train[features], y_train)
-        fitted[set_name] = {"name": best_name, "pipeline": pipeline}
-        print(f"  fitted {set_name}: {best_name}")
+        fitted[tier_name] = {"name": best_name, "pipeline": pipeline}
+        print(f"  fitted {tier_name}: {best_name}")
     return fitted
 
 
-def plot_information_gain(test_scores, out_path):
-    """The headline chart: what each semester of data actually buys."""
-    names = list(P.FEATURE_SETS)
-    scores = [test_scores[n]["f1_macro"] for n in names]
+def screening_yield(probs, actual, capacities=CAPACITIES):
+    """How many cases a site finds if it tests the top-ranked K% of attendees.
 
-    fig, ax = plt.subplots(figsize=(6.2, 3.8))
+    This is the model's whole value proposition expressed in the units a
+    programme manager works in: kits spent, cases found, and how much better
+    that is than handing kits out at random.
+    """
+    order = np.argsort(probs)[::-1]
+    ranked = actual[order]
+    total_cases = int(actual.sum())
+    prevalence = actual.mean()
+
+    rows = []
+    for capacity in capacities:
+        n_tested = int(round(capacity * len(actual)))
+        found = int(ranked[:n_tested].sum())
+        expected_random = prevalence * n_tested
+        rows.append(
+            {
+                "capacity": capacity,
+                "people_tested": n_tested,
+                "cases_found": found,
+                "share_of_all_cases_found": round(found / total_cases, 4),
+                "positive_rate_among_tested": round(found / n_tested, 4),
+                "cases_found_if_random": round(expected_random, 1),
+                "lift_vs_random": round(found / expected_random, 3),
+            }
+        )
+    return rows
+
+
+def plot_equipment_gain(test_scores, out_path):
+    """The headline chart: what each piece of equipment actually buys."""
+    tiers = list(P.FEATURE_SETS)
+    scores = [test_scores[t]["roc_auc"] for t in tiers]
+
+    fig, ax = plt.subplots(figsize=(6.6, 4.0))
     bars = ax.bar(
-        range(len(names)),
+        range(len(tiers)),
         scores,
-        color=["#b0413e", "#2b7a78", "#3b5f8a"],
+        color=[TIER_COLORS[t] for t in tiers],
         width=0.6,
     )
     for i, (bar, score) in enumerate(zip(bars, scores)):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
-            score + 0.012,
-            f"{score:.3f}",
+            score + 0.008,
+            f"{score:.4f}",
             ha="center",
             fontweight="bold",
         )
         if i > 0:
-            delta = score - scores[i - 1]
             ax.annotate(
-                f"+{delta:.3f}",
-                xy=(i - 0.5, max(scores[i - 1], score) + 0.055),
+                f"+{score - scores[i - 1]:.4f}",
+                xy=(i - 0.5, max(scores[i - 1], score) + 0.035),
                 ha="center",
                 fontsize=8,
                 color="#444",
             )
 
-    ax.set_xticks(range(len(names)))
-    ax.set_xticklabels([SET_LABELS[n] for n in names])
-    ax.set_ylabel("Macro-F1 (held-out test set)")
-    ax.set_ylim(0, max(scores) + 0.15)
+    # A model that ranks at random scores 0.5, so that is the real floor.
+    ax.axhline(0.5, ls="--", lw=1, color="#999")
+    ax.text(2.42, 0.512, "random ranking", ha="right", fontsize=7.5, color="#777")
+
+    ax.set_xticks(range(len(tiers)))
+    ax.set_xticklabels([TIER_LABELS[t] for t in tiers])
+    ax.set_ylabel("ROC-AUC (held-out test set)")
+    ax.set_ylim(0.45, max(scores) + 0.09)
     ax.set_title(
-        "Most of the predictive signal arrives after semester 1",
+        "Most of the signal costs nothing to collect",
         fontweight="bold",
     )
     ax.spines[["top", "right"]].set_visible(False)
@@ -125,56 +161,111 @@ def plot_information_gain(test_scores, out_path):
     plt.close(fig)
 
 
-def plot_confusion_matrices(fitted, X_test, y_test, out_path):
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.6))
-    for ax, (set_name, features) in zip(axes, P.FEATURE_SETS.items()):
-        y_pred = fitted[set_name]["pipeline"].predict(X_test[features])
-        cm = confusion_matrix(y_test, y_pred, labels=CLASS_ORDER)
-        cm_norm = cm / cm.sum(axis=1, keepdims=True)
+def plot_screening_yield(fitted, X_test, y_test, out_path):
+    """Cases found against kits spent, for each tier plus a random baseline."""
+    actual = y_test.to_numpy()
+    total_cases = int(actual.sum())
+    grid = np.linspace(0.01, 1.0, 100)
 
-        im = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
-        for i in range(len(CLASS_ORDER)):
-            for j in range(len(CLASS_ORDER)):
-                ax.text(
-                    j,
-                    i,
-                    f"{cm_norm[i, j]:.2f}\n({cm[i, j]})",
-                    ha="center",
-                    va="center",
-                    fontsize=7.5,
-                    color="white" if cm_norm[i, j] > 0.5 else "black",
-                )
-        ax.set_xticks(range(3), CLASS_ORDER, rotation=30, ha="right")
-        ax.set_yticks(range(3), CLASS_ORDER)
-        ax.set_title(SET_LABELS[set_name].replace("\n", " "), fontsize=9)
-        ax.set_xlabel("Predicted")
-    axes[0].set_ylabel("Actual")
-    fig.colorbar(im, ax=axes, fraction=0.02, label="Row-normalised")
-    fig.suptitle("Confusion matrices by information set", fontweight="bold")
+    fig, ax = plt.subplots(figsize=(6.8, 4.4))
+
+    for tier_name, features in P.FEATURE_SETS.items():
+        probs = fitted[tier_name]["pipeline"].predict_proba(X_test[features])[:, 1]
+        ranked = actual[np.argsort(probs)[::-1]]
+        cumulative = np.cumsum(ranked)
+        found = [cumulative[int(round(g * len(actual))) - 1] / total_cases for g in grid]
+        ax.plot(
+            grid * 100,
+            np.array(found) * 100,
+            label=TIER_LABELS[tier_name].replace("\n", " "),
+            color=TIER_COLORS[tier_name],
+            lw=2,
+        )
+
+    ax.plot(grid * 100, grid * 100, ls="--", lw=1.2, color="#999", label="Random (no model)")
+
+    # Mark the 20%-capacity operating point discussed in the report.
+    ax.axvline(20, ls=":", lw=1, color="#555")
+    ax.annotate(
+        "20% capacity",
+        xy=(21, 92),
+        fontsize=8,
+        color="#555",
+    )
+
+    ax.set_xlabel("Share of attendees given a test kit (%)")
+    ax.set_ylabel("Share of all diabetes cases found (%)")
+    ax.set_title(
+        "Risk-ranking finds far more cases per kit\nthan testing at random",
+        fontweight="bold",
+    )
+    ax.legend(loc="lower right", fontsize=8, frameon=False)
+    ax.grid(alpha=0.25, lw=0.6)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    ax.spines[["top", "right"]].set_visible(False)
     fig.savefig(out_path)
     plt.close(fig)
 
 
-def plot_permutation_importance(fitted, X_test, y_test, out_path, top_n=15):
-    """Permutation importance on the deployable (after_sem1) model.
+def plot_calibration(fitted, X_test, y_test, out_path):
+    """Do the predicted probabilities mean what they say?
 
-    Permutation importance is used rather than the random forest's built-in
-    impurity importance, which is biased toward high-cardinality features —
-    and this dataset has several 30-plus-category columns.
+    The screening tool shows people a risk number, so systematic over- or
+    under-statement is an honesty problem, not just a modelling one.
     """
-    features = P.FEATURE_SETS["after_sem1"]
+    fig, ax = plt.subplots(figsize=(5.2, 4.6))
+    ax.plot([0, 1], [0, 1], ls="--", lw=1.2, color="#999", label="Perfect calibration")
+
+    briers = {}
+    for tier_name, features in P.FEATURE_SETS.items():
+        probs = fitted[tier_name]["pipeline"].predict_proba(X_test[features])[:, 1]
+        true_frac, pred_frac = calibration_curve(y_test, probs, n_bins=12, strategy="quantile")
+        ax.plot(
+            pred_frac,
+            true_frac,
+            marker="o",
+            ms=3.5,
+            lw=1.6,
+            color=TIER_COLORS[tier_name],
+            label=TIER_LABELS[tier_name].split("\n")[0],
+        )
+        briers[tier_name] = float(brier_score_loss(y_test, probs))
+
+    ax.set_xlabel("Predicted probability of diabetes")
+    ax.set_ylabel("Observed rate")
+    ax.set_title("Calibration on held-out data", fontweight="bold")
+    ax.legend(fontsize=8, frameon=False)
+    ax.grid(alpha=0.25, lw=0.6)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+    return briers
+
+
+def plot_permutation_importance(fitted, X_test, y_test, out_path, sample=25000):
+    """Permutation importance for the zero-equipment model.
+
+    Computed on a random subsample of the test set purely for runtime; the
+    ranking is stable well below this size.
+    """
+    features = P.FEATURE_SETS["conversation"]
+    rng = np.random.default_rng(P.RANDOM_STATE)
+    idx = rng.choice(len(X_test), size=min(sample, len(X_test)), replace=False)
+
     result = permutation_importance(
-        fitted["after_sem1"]["pipeline"],
-        X_test[features],
-        y_test,
-        n_repeats=10,
+        fitted["conversation"]["pipeline"],
+        X_test.iloc[idx][features],
+        y_test.iloc[idx],
+        n_repeats=8,
         random_state=P.RANDOM_STATE,
-        scoring="f1_macro",
+        scoring="roc_auc",
         n_jobs=-1,
     )
 
-    order = np.argsort(result.importances_mean)[-top_n:]
-    fig, ax = plt.subplots(figsize=(7, 5))
+    order = np.argsort(result.importances_mean)
+    fig, ax = plt.subplots(figsize=(7, 5.2))
     ax.barh(
         range(len(order)),
         result.importances_mean[order],
@@ -182,9 +273,9 @@ def plot_permutation_importance(fitted, X_test, y_test, out_path, top_n=15):
         color="#2b7a78",
     )
     ax.set_yticks(range(len(order)), [features[i] for i in order], fontsize=8)
-    ax.set_xlabel("Drop in macro-F1 when the feature is shuffled")
+    ax.set_xlabel("Drop in ROC-AUC when the answer is shuffled")
     ax.set_title(
-        "What the deployable model actually uses\n(after semester 1)",
+        "Which questions carry the zero-equipment model",
         fontweight="bold",
     )
     ax.spines[["top", "right"]].set_visible(False)
@@ -196,57 +287,7 @@ def plot_permutation_importance(fitted, X_test, y_test, out_path, top_n=15):
             "mean": float(result.importances_mean[i]),
             "std": float(result.importances_std[i]),
         }
-        for i in np.argsort(result.importances_mean)[::-1][:top_n]
-    }
-
-
-def dropout_recall_sweep(fitted, X_test, y_test):
-    """Precision/recall for flagging Dropout at a range of alert thresholds.
-
-    A university choosing how many students to contact is really choosing a
-    threshold, so this is the table that makes the model operational.
-    """
-    features = P.FEATURE_SETS["after_sem1"]
-    pipeline = fitted["after_sem1"]["pipeline"]
-    classes = list(pipeline.classes_)
-    dropout_idx = classes.index("Dropout")
-
-    probs = pipeline.predict_proba(X_test[features])[:, dropout_idx]
-    actual = (y_test == "Dropout").to_numpy()
-
-    sweep = []
-    for threshold in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
-        flagged = probs >= threshold
-        n_flagged = int(flagged.sum())
-        true_positives = int((flagged & actual).sum())
-        sweep.append(
-            {
-                "threshold": threshold,
-                "students_flagged": n_flagged,
-                "share_of_cohort_flagged": round(n_flagged / len(actual), 4),
-                "dropouts_caught": true_positives,
-                "recall": round(true_positives / actual.sum(), 4),
-                "precision": round(true_positives / n_flagged, 4) if n_flagged else None,
-            }
-        )
-    return sweep
-
-
-def leakage_probe(X_train, y_train, X_test, y_test, cv_results):
-    """Refit the admission model without the two ambiguously-timed features."""
-    suspect = ["Debtor", "Tuition fees up to date"]
-    reduced = [f for f in P.FEATURE_SETS["admission"] if f not in suspect]
-
-    best_name = cv_results["feature_sets"]["admission"]["best_model"]
-    estimator = clone(T.build_estimators()[best_name])
-    pipeline = P.make_pipeline(reduced, estimator)
-    pipeline.fit(X_train[reduced], y_train)
-
-    score = f1_score(y_test, pipeline.predict(X_test[reduced]), average="macro")
-    return {
-        "removed_features": suspect,
-        "n_features": len(reduced),
-        "f1_macro_without": float(score),
+        for i in np.argsort(result.importances_mean)[::-1]
     }
 
 
@@ -263,75 +304,74 @@ def main() -> None:
 
     print("\nHeld-out test performance:")
     test_scores = {}
-    for set_name, features in P.FEATURE_SETS.items():
-        y_pred = fitted[set_name]["pipeline"].predict(X_test[features])
-        report = classification_report(
-            y_test, y_pred, labels=CLASS_ORDER, output_dict=True, zero_division=0
-        )
-        test_scores[set_name] = {
-            "model": fitted[set_name]["name"],
+    for tier_name, features in P.FEATURE_SETS.items():
+        probs = fitted[tier_name]["pipeline"].predict_proba(X_test[features])[:, 1]
+        test_scores[tier_name] = {
+            "model": fitted[tier_name]["name"],
             "n_features": len(features),
-            "f1_macro": float(f1_score(y_test, y_pred, average="macro")),
-            "accuracy": float(report["accuracy"]),
-            "per_class": {
-                cls: {
-                    "precision": round(report[cls]["precision"], 4),
-                    "recall": round(report[cls]["recall"], 4),
-                    "f1": round(report[cls]["f1-score"], 4),
-                    "support": int(report[cls]["support"]),
-                }
-                for cls in CLASS_ORDER
-            },
+            "roc_auc": float(roc_auc_score(y_test, probs)),
+            "average_precision": float(average_precision_score(y_test, probs)),
+            "screening_yield": screening_yield(probs, y_test.to_numpy()),
         }
-        s = test_scores[set_name]
+        s = test_scores[tier_name]
         print(
-            f"  {set_name:12s} macro-F1 {s['f1_macro']:.4f}  "
-            f"accuracy {s['accuracy']:.4f}  "
-            f"dropout-recall {s['per_class']['Dropout']['recall']:.4f}"
+            f"  {tier_name:14s} ROC-AUC {s['roc_auc']:.4f}   "
+            f"PR-AUC {s['average_precision']:.4f}"
         )
 
-    print("\nLeakage probe (admission model without Debtor / Tuition fees):")
-    probe = leakage_probe(X_train, y_train, X_test, y_test, cv_results)
-    baseline = test_scores["admission"]["f1_macro"]
+    print("\nScreening yield (share of all cases found at each testing capacity):")
+    header = "  capacity  " + "".join(f"{t:>16s}" for t in P.FEATURE_SETS)
+    print(header)
+    for i, capacity in enumerate(CAPACITIES):
+        row = f"  {capacity:>7.0%}   "
+        for tier_name in P.FEATURE_SETS:
+            y = test_scores[tier_name]["screening_yield"][i]
+            row += f"{y['share_of_all_cases_found']:>15.1%} "
+        print(row)
+
+    conv = test_scores["conversation"]["screening_yield"]
+    at20 = next(r for r in conv if r["capacity"] == 0.20)
     print(
-        f"  {baseline:.4f} -> {probe['f1_macro_without']:.4f} "
-        f"(delta {probe['f1_macro_without'] - baseline:+.4f})"
+        f"\n  At 20% capacity the zero-equipment model finds "
+        f"{at20['share_of_all_cases_found']:.1%} of cases "
+        f"({at20['lift_vs_random']}x random)."
     )
 
-    print("\nDropout alert threshold sweep (after_sem1 model):")
-    sweep = dropout_recall_sweep(fitted, X_test, y_test)
-    for row in sweep:
-        print(
-            f"  p>={row['threshold']:.1f}  flagged {row['students_flagged']:3d} "
-            f"({row['share_of_cohort_flagged']:.1%})  "
-            f"recall {row['recall']:.3f}  precision {row['precision']}"
-        )
-
     print("\nBuilding figures...")
-    plot_information_gain(test_scores, FIGURES_DIR / "information_gain.png")
-    plot_confusion_matrices(fitted, X_test, y_test, FIGURES_DIR / "confusion_matrices.png")
+    plot_equipment_gain(test_scores, FIGURES_DIR / "equipment_gain.png")
+    plot_screening_yield(fitted, X_test, y_test, FIGURES_DIR / "screening_yield.png")
+    briers = plot_calibration(fitted, X_test, y_test, FIGURES_DIR / "calibration.png")
     importance = plot_permutation_importance(
         fitted, X_test, y_test, FIGURES_DIR / "permutation_importance.png"
     )
-    for name in ["information_gain", "confusion_matrices", "permutation_importance"]:
+    for name in ["equipment_gain", "screening_yield", "calibration", "permutation_importance"]:
         print(f"  figures/{name}.png")
+
+    print("\nBrier scores (lower is better):")
+    for tier_name, score in briers.items():
+        print(f"  {tier_name:14s} {score:.4f}")
 
     output = {
         "note": "Test set scored once. Model choice came from CV on the training split only.",
         "random_state": P.RANDOM_STATE,
         "n_test": len(X_test),
+        "test_prevalence": float(y_test.mean()),
         "test_scores": test_scores,
-        "information_gain": {
-            "sem1_over_admission": round(
-                test_scores["after_sem1"]["f1_macro"] - test_scores["admission"]["f1_macro"], 4
+        "equipment_gain": {
+            "scale_over_conversation": round(
+                test_scores["plus_scale"]["roc_auc"] - test_scores["conversation"]["roc_auc"], 4
             ),
-            "sem2_over_sem1": round(
-                test_scores["all"]["f1_macro"] - test_scores["after_sem1"]["f1_macro"], 4
+            "clinical_over_scale": round(
+                test_scores["plus_clinical"]["roc_auc"] - test_scores["plus_scale"]["roc_auc"], 4
+            ),
+            "conversation_share_of_full_auc": round(
+                (test_scores["conversation"]["roc_auc"] - 0.5)
+                / (test_scores["plus_clinical"]["roc_auc"] - 0.5),
+                4,
             ),
         },
-        "leakage_probe": probe,
-        "dropout_threshold_sweep": sweep,
-        "permutation_importance_after_sem1": importance,
+        "brier_scores": briers,
+        "permutation_importance_conversation": importance,
     }
     path = RESULTS_DIR / "test_results.json"
     path.write_text(json.dumps(output, indent=2))

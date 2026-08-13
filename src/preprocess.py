@@ -1,17 +1,19 @@
-"""Loading, cleaning, and feature-group definitions.
+"""Loading, cleaning, and the deployment-cost feature tiers.
 
 The central design decision of this project lives here. Rather than throwing
-every column at a classifier, features are grouped by *when a university
-actually knows them*:
+every column at a classifier, features are grouped by *what a screening site
+needs in order to collect them*:
 
-    admission    -> known before the student sits a single exam
-    sem1         -> known once first-semester results post
-    sem2         -> known once second-semester results post
+    conversation  -> questions anyone can answer at a folding table. $0.
+    plus_scale    -> the above, plus BMI. Needs a scale and a tape measure.
+    plus_clinical -> the above, plus blood pressure and cholesterol history.
+                     Needs a BP cuff and prior lab work.
 
-A model that leans on second-semester results can score well and still be
-useless, because by the time those results exist the student is already
-disengaging. Defining the groups explicitly lets train.py fit the same
-pipeline on three different information sets and compare them honestly.
+A model that leans on cholesterol lab results can score well and still be
+useless to a volunteer running a free screening event in a church basement,
+because that volunteer does not have lab results. Defining the tiers
+explicitly lets train.py fit the same pipeline at three equipment budgets and
+measure what each piece of equipment actually buys.
 """
 
 from pathlib import Path
@@ -26,121 +28,126 @@ DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "data.csv"
 
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
-TARGET = "Target"
+TARGET = "Diabetes_binary"
+DROP_COLUMNS = ["ID"]  # a row identifier, not a feature
 
-# --- Feature groups, by the point in time the institution learns them -------
+# --- Feature tiers, by what it costs a screening site to collect them -------
 
-# Demographics, background, and application details. All fixed at enrollment.
-ADMISSION_FEATURES = [
-    "Marital status",
-    "Application mode",
-    "Application order",
-    "Course",
-    "Daytime/evening attendance",
-    "Previous qualification",
-    "Previous qualification (grade)",
-    "Nacionality",
-    "Mother's qualification",
-    "Father's qualification",
-    "Mother's occupation",
-    "Father's occupation",
-    "Admission grade",
-    "Displaced",
-    "Educational special needs",
-    "Debtor",
-    "Tuition fees up to date",
-    "Gender",
-    "Scholarship holder",
-    "Age at enrollment",
-    "International",
-    # Macroeconomic context for the enrollment cohort.
-    "Unemployment rate",
-    "Inflation rate",
-    "GDP",
+# Tier 1: things a person can answer out loud. No equipment, no records.
+CONVERSATION_FEATURES = [
+    # Demographics
+    "Age",
+    "Sex",
+    "Education",
+    "Income",
+    # Self-reported health status
+    "GenHlth",
+    "MentHlth",
+    "PhysHlth",
+    "DiffWalk",
+    # Self-reported medical history
+    "Stroke",
+    "HeartDiseaseorAttack",
+    # Lifestyle
+    "Smoker",
+    "PhysActivity",
+    "Fruits",
+    "Veggies",
+    "HvyAlcoholConsump",
+    # Access to care
+    "AnyHealthcare",
+    "NoDocbcCost",
 ]
 
-SEM1_FEATURES = [
-    "Curricular units 1st sem (credited)",
-    "Curricular units 1st sem (enrolled)",
-    "Curricular units 1st sem (evaluations)",
-    "Curricular units 1st sem (approved)",
-    "Curricular units 1st sem (grade)",
-    "Curricular units 1st sem (without evaluations)",
-]
+# Tier 2: one bathroom scale and a tape measure, roughly $30 of equipment.
+SCALE_FEATURES = ["BMI"]
 
-SEM2_FEATURES = [
-    "Curricular units 2nd sem (credited)",
-    "Curricular units 2nd sem (enrolled)",
-    "Curricular units 2nd sem (evaluations)",
-    "Curricular units 2nd sem (approved)",
-    "Curricular units 2nd sem (grade)",
-    "Curricular units 2nd sem (without evaluations)",
-]
+# Tier 3: a blood pressure cuff, plus the person knowing their cholesterol
+# history -- which in practice means they already have a regular doctor.
+CLINICAL_FEATURES = ["HighBP", "HighChol", "CholCheck"]
 
-# The three information sets the report compares.
+# The three equipment budgets the report compares.
 FEATURE_SETS = {
-    "admission": ADMISSION_FEATURES,
-    "after_sem1": ADMISSION_FEATURES + SEM1_FEATURES,
-    "all": ADMISSION_FEATURES + SEM1_FEATURES + SEM2_FEATURES,
+    "conversation": CONVERSATION_FEATURES,
+    "plus_scale": CONVERSATION_FEATURES + SCALE_FEATURES,
+    "plus_clinical": CONVERSATION_FEATURES + SCALE_FEATURES + CLINICAL_FEATURES,
 }
 
-# Integer-coded nominal categories. These are lookup codes, not magnitudes:
-# course 17 is not "more" than course 9, so they must be one-hot encoded
-# rather than fed to a model as numbers.
-NOMINAL_FEATURES = [
-    "Marital status",
-    "Application mode",
-    "Course",
-    "Previous qualification",
-    "Nacionality",
-    "Mother's qualification",
-    "Father's qualification",
-    "Mother's occupation",
-    "Father's occupation",
+# Ordinal codes where the ordering is real and monotonic: higher Age band is
+# older, higher Income band is richer, higher GenHlth is worse self-rated
+# health. These are left as numbers so models can use the ordering.
+ORDINAL_FEATURES = ["Age", "Education", "Income", "GenHlth"]
+
+# Counts of days in the last 30, and BMI. Continuous.
+CONTINUOUS_FEATURES = ["MentHlth", "PhysHlth", "BMI"]
+
+# Everything else in this dataset is already 0/1.
+BINARY_FEATURES = [
+    "Sex",
+    "DiffWalk",
+    "Stroke",
+    "HeartDiseaseorAttack",
+    "Smoker",
+    "PhysActivity",
+    "Fruits",
+    "Veggies",
+    "HvyAlcoholConsump",
+    "AnyHealthcare",
+    "NoDocbcCost",
+    "HighBP",
+    "HighChol",
+    "CholCheck",
 ]
 
-# Already 0/1. Passed through untouched.
-BINARY_FEATURES = [
-    "Daytime/evening attendance",
-    "Displaced",
-    "Educational special needs",
-    "Debtor",
-    "Tuition fees up to date",
-    "Gender",
-    "Scholarship holder",
-    "International",
-]
+# Human-readable labels for the ordinal codes, taken from the BRFSS codebook.
+# Used by the EDA notebook and the screening tool so that output reads as
+# "age 45-49" rather than "age band 6".
+AGE_BANDS = {
+    1: "18-24", 2: "25-29", 3: "30-34", 4: "35-39", 5: "40-44", 6: "45-49",
+    7: "50-54", 8: "55-59", 9: "60-64", 10: "65-69", 11: "70-74",
+    12: "75-79", 13: "80+",
+}
+
+GENHLTH_LABELS = {
+    1: "Excellent", 2: "Very good", 3: "Good", 4: "Fair", 5: "Poor",
+}
+
+INCOME_BANDS = {
+    1: "<$10k", 2: "$10-15k", 3: "$15-20k", 4: "$20-25k",
+    5: "$25-35k", 6: "$35-50k", 7: "$50-75k", 8: "$75k+",
+}
+
+EDUCATION_LABELS = {
+    1: "No school", 2: "Elementary", 3: "Some high school",
+    4: "High school graduate", 5: "Some college", 6: "College graduate",
+}
 
 
 def load_raw() -> pd.DataFrame:
-    """Read the CSV and normalise column names.
-
-    The upstream file is semicolon-delimited, carries a UTF-8 BOM, and has a
-    stray trailing tab in the 'Daytime/evening attendance' header.
-    """
+    """Read the CSV and drop the row identifier."""
     if not DATA_PATH.exists():
         raise FileNotFoundError(
             f"{DATA_PATH} not found. Run `python src/fetch_data.py` first."
         )
 
-    df = pd.read_csv(DATA_PATH, sep=";", encoding="utf-8-sig")
+    df = pd.read_csv(DATA_PATH, encoding="utf-8-sig")
     df.columns = [col.strip() for col in df.columns]
-    return df
+    return df.drop(columns=[c for c in DROP_COLUMNS if c in df.columns])
 
 
 def build_preprocessor(features: list[str]) -> ColumnTransformer:
-    """One-hot the nominal codes, scale the continuous columns, pass binaries.
+    """Scale the continuous and ordinal columns, pass the binaries through.
 
     Scaling matters for logistic regression and is harmless for the tree
-    ensembles, so one shared pipeline serves every model.
+    ensembles, so one shared pipeline serves every model. Nothing here needs
+    one-hot encoding: every categorical in this dataset is either binary or a
+    genuinely ordered scale.
     """
-    nominal = [f for f in features if f in NOMINAL_FEATURES]
+    numeric = [f for f in features if f in ORDINAL_FEATURES + CONTINUOUS_FEATURES]
     binary = [f for f in features if f in BINARY_FEATURES]
-    numeric = [f for f in features if f not in NOMINAL_FEATURES and f not in BINARY_FEATURES]
 
     return ColumnTransformer(
         transformers=[
-            ("nominal", OneHotEncoder(handle_unknown="ignore", sparse_output=False), nominal),
             ("numeric", StandardScaler(), numeric),
             ("binary", "passthrough", binary),
         ],
@@ -161,8 +168,8 @@ def get_split(df: pd.DataFrame):
     """Stratified train/test split, held constant across every experiment.
 
     Splitting on the full frame and subsetting columns later means all three
-    feature sets are evaluated on exactly the same students, which is what
-    makes the comparison in the report meaningful.
+    tiers are evaluated on exactly the same people, which is what makes the
+    comparison in the report meaningful.
     """
     X = df.drop(columns=[TARGET])
     y = df[TARGET]

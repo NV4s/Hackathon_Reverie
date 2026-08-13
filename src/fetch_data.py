@@ -1,11 +1,11 @@
-"""Download the student dropout dataset from the UCI ML Repository.
+"""Download the CDC Diabetes Health Indicators dataset from the UCI repository.
 
-The dataset is not committed to this repository. It is fetched here so that
-provenance is unambiguous and so nobody has to trust a CSV of unknown origin
-checked into git.
+The data is not committed to this repository. It is fetched here so provenance
+is unambiguous and nobody has to trust a CSV of unknown origin checked into git.
 
-Source: UCI ML Repository dataset 697, "Predict Students' Dropout and
-Academic Success" (DOI 10.24432/C5MC89), CC BY 4.0.
+Source: UCI ML Repository dataset 891, "CDC Diabetes Health Indicators"
+(DOI 10.24432/C53919), CC BY 4.0. The underlying survey is the CDC's
+Behavioral Risk Factor Surveillance System (BRFSS) 2015.
 
 Kaggle hosts a mirror of the same data, but its API requires credentials.
 UCI serves a direct unauthenticated download, so that is what we use.
@@ -15,36 +15,34 @@ Usage:
 """
 
 import hashlib
-import io
 import sys
 import time
 import urllib.error
 import urllib.request
-import zipfile
 from pathlib import Path
 
-URL = "https://archive.ics.uci.edu/static/public/697/predict+students+dropout+and+academic+success.zip"
+URL = "https://archive.ics.uci.edu/static/public/891/data.csv"
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 CSV_PATH = DATA_DIR / "data.csv"
 
-# sha256 of the extracted data.csv, recorded when this project was built.
+# sha256 of the downloaded CSV, recorded when this project was built.
 # A mismatch means upstream changed the file; it is a warning rather than a
 # hard failure so the pipeline stays runnable, but any published result should
 # be re-verified if it fires.
-EXPECTED_SHA256 = "3ef126de5cefff26eb11fbb4237f1a1401cb64b488e2f1d598c23cedeb4c45ae"
+EXPECTED_SHA256 = "9f71fda9d4ae5f4878c99b9233b6a16accfa9a17c194116a6b78100540934964"
 
-EXPECTED_ROWS = 4424
-EXPECTED_COLS = 37  # 36 features + Target
+EXPECTED_ROWS = 253680
+EXPECTED_COLS = 23  # ID + target + 21 features
 
 
 def download(attempts: int = 4) -> bytes:
-    """Fetch the archive, retrying on transient network failures."""
+    """Fetch the CSV, retrying on transient network failures."""
     print(f"Downloading {URL}")
     payload = None
     for attempt in range(1, attempts + 1):
         try:
-            with urllib.request.urlopen(URL, timeout=120) as response:
+            with urllib.request.urlopen(URL, timeout=180) as response:
                 payload = response.read()
             break
         except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
@@ -55,12 +53,7 @@ def download(attempts: int = 4) -> bytes:
             time.sleep(delay)
 
     print(f"  received {len(payload):,} bytes")
-
-    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-        names = [n for n in archive.namelist() if n.endswith(".csv")]
-        if len(names) != 1:
-            raise RuntimeError(f"expected exactly one CSV in the archive, found {names}")
-        return archive.read(names[0])
+    return payload
 
 
 def verify(raw: bytes) -> None:
@@ -75,10 +68,10 @@ def verify(raw: bytes) -> None:
 
     lines = raw.decode("utf-8-sig").strip().splitlines()
     n_rows = len(lines) - 1  # minus header
-    n_cols = len(lines[0].split(";"))
+    n_cols = len(lines[0].split(","))
 
     if n_rows != EXPECTED_ROWS:
-        raise RuntimeError(f"expected {EXPECTED_ROWS} rows, found {n_rows}")
+        raise RuntimeError(f"expected {EXPECTED_ROWS:,} rows, found {n_rows:,}")
     if n_cols != EXPECTED_COLS:
         raise RuntimeError(f"expected {EXPECTED_COLS} columns, found {n_cols}")
 

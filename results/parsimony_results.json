@@ -1,0 +1,85 @@
+{
+  "method": "Greedy forward selection. Questions chosen by 3-fold cross-validated ROC-AUC on the training split; each resulting short form scored once on the held-out test set.",
+  "random_state": 42,
+  "max_questions": 8,
+  "selected_order": [
+    "GenHlth",
+    "Age",
+    "HeartDiseaseorAttack",
+    "DiffWalk",
+    "HvyAlcoholConsump",
+    "Sex",
+    "Income",
+    "Smoker"
+  ],
+  "reference_auc": {
+    "all_17_questions": 0.7880732319160679,
+    "full_clinical_21_features": 0.8269706250434934
+  },
+  "history": [
+    {
+      "n_questions": 1,
+      "added": "GenHlth",
+      "question": "Would you say your health in general is excellent, very good, good, fair, or poor?",
+      "cv_roc_auc": 0.7306,
+      "test_roc_auc": 0.7293,
+      "share_of_clinical_skill": 0.7013
+    },
+    {
+      "n_questions": 2,
+      "added": "Age",
+      "question": "Which age band are you in?",
+      "cv_roc_auc": 0.7739,
+      "test_roc_auc": 0.7716,
+      "share_of_clinical_skill": 0.8307
+    },
+    {
+      "n_questions": 3,
+      "added": "HeartDiseaseorAttack",
+      "question": "Have you ever been told you had coronary heart disease or a heart attack?",
+      "cv_roc_auc": 0.7781,
+      "test_roc_auc": 0.7754,
+      "share_of_clinical_skill": 0.8423
+    },
+    {
+      "n_questions": 4,
+      "added": "DiffWalk",
+      "question": "Do you have serious difficulty walking or climbing stairs?",
+      "cv_roc_auc": 0.7814,
+      "test_roc_auc": 0.7786,
+      "share_of_clinical_skill": 0.8521
+    },
+    {
+      "n_questions": 5,
+      "added": "HvyAlcoholConsump",
+      "question": "Are you a heavy drinker (>14 drinks/week for men, >7 for women)?",
+      "cv_roc_auc": 0.7838,
+      "test_roc_auc": 0.7806,
+      "share_of_clinical_skill": 0.8582
+    },
+    {
+      "n_questions": 6,
+      "added": "Sex",
+      "question": "What is your sex?",
+      "cv_roc_auc": 0.786,
+      "test_roc_auc": 0.7829,
+      "share_of_clinical_skill": 0.8652
+    },
+    {
+      "n_questions": 7,
+      "added": "Income",
+      "question": "Which income band is your household in?",
+      "cv_roc_auc": 0.788,
+      "test_roc_auc": 0.7854,
+      "share_of_clinical_skill": 0.8729
+    },
+    {
+      "n_questions": 8,
+      "added": "Smoker",
+      "question": "Have you smoked at least 100 cigarettes in your life?",
+      "cv_roc_auc": 0.7887,
+      "test_roc_auc": 0.7855,
+      "share_of_clinical_skill": 0.8732
+    }
+  ]
+}

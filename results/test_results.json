@@ -1,209 +1,247 @@
 {
   "note": "Test set scored once. Model choice came from CV on the training split only.",
   "random_state": 42,
-  "n_test": 885,
+  "n_test": 50736,
+  "test_prevalence": 0.13932907600126143,
   "test_scores": {
-    "admission": {
-      "model": "random_forest",
-      "n_features": 24,
-      "f1_macro": 0.5508292688982377,
-      "accuracy": 0.6022598870056497,
-      "per_class": {
-        "Dropout": {
-          "precision": 0.604,
-          "recall": 0.6338,
-          "f1": 0.6186,
-          "support": 284
+    "conversation": {
+      "model": "hist_gradient_boosting",
+      "n_features": 17,
+      "roc_auc": 0.7880732319160679,
+      "average_precision": 0.3544492557625375,
+      "screening_yield": [
+        {
+          "capacity": 0.05,
+          "people_tested": 2537,
+          "cases_found": 1156,
+          "share_of_all_cases_found": 0.1635,
+          "positive_rate_among_tested": 0.4557,
+          "cases_found_if_random": 353.5,
+          "lift_vs_random": 3.27
         },
-        "Enrolled": {
-          "precision": 0.3202,
-          "recall": 0.3585,
-          "f1": 0.3383,
-          "support": 159
+        {
+          "capacity": 0.1,
+          "people_tested": 5074,
+          "cases_found": 2058,
+          "share_of_all_cases_found": 0.2911,
+          "positive_rate_among_tested": 0.4056,
+          "cases_found_if_random": 707.0,
+          "lift_vs_random": 2.911
         },
-        "Graduate": {
-          "precision": 0.7237,
-          "recall": 0.6697,
-          "f1": 0.6957,
-          "support": 442
+        {
+          "capacity": 0.2,
+          "people_tested": 10147,
+          "cases_found": 3517,
+          "share_of_all_cases_found": 0.4975,
+          "positive_rate_among_tested": 0.3466,
+          "cases_found_if_random": 1413.8,
+          "lift_vs_random": 2.488
+        },
+        {
+          "capacity": 0.3,
+          "people_tested": 15221,
+          "cases_found": 4644,
+          "share_of_all_cases_found": 0.657,
+          "positive_rate_among_tested": 0.3051,
+          "cases_found_if_random": 2120.7,
+          "lift_vs_random": 2.19
+        },
+        {
+          "capacity": 0.5,
+          "people_tested": 25368,
+          "cases_found": 6073,
+          "share_of_all_cases_found": 0.8591,
+          "positive_rate_among_tested": 0.2394,
+          "cases_found_if_random": 3534.5,
+          "lift_vs_random": 1.718
         }
-      }
+      ]
     },
-    "after_sem1": {
-      "model": "random_forest",
-      "n_features": 30,
-      "f1_macro": 0.6580574910841421,
-      "accuracy": 0.7129943502824859,
-      "per_class": {
-        "Dropout": {
-          "precision": 0.751,
-          "recall": 0.6796,
-          "f1": 0.7135,
-          "support": 284
+    "plus_scale": {
+      "model": "hist_gradient_boosting",
+      "n_features": 18,
+      "roc_auc": 0.8102553335281206,
+      "average_precision": 0.3954239241733961,
+      "screening_yield": [
+        {
+          "capacity": 0.05,
+          "people_tested": 2537,
+          "cases_found": 1301,
+          "share_of_all_cases_found": 0.184,
+          "positive_rate_among_tested": 0.5128,
+          "cases_found_if_random": 353.5,
+          "lift_vs_random": 3.681
         },
-        "Enrolled": {
-          "precision": 0.4153,
-          "recall": 0.478,
-          "f1": 0.4444,
-          "support": 159
+        {
+          "capacity": 0.1,
+          "people_tested": 5074,
+          "cases_found": 2274,
+          "share_of_all_cases_found": 0.3217,
+          "positive_rate_among_tested": 0.4482,
+          "cases_found_if_random": 707.0,
+          "lift_vs_random": 3.217
         },
-        "Graduate": {
-          "precision": 0.8135,
-          "recall": 0.819,
-          "f1": 0.8162,
-          "support": 442
+        {
+          "capacity": 0.2,
+          "people_tested": 10147,
+          "cases_found": 3808,
+          "share_of_all_cases_found": 0.5387,
+          "positive_rate_among_tested": 0.3753,
+          "cases_found_if_random": 1413.8,
+          "lift_vs_random": 2.694
+        },
+        {
+          "capacity": 0.3,
+          "people_tested": 15221,
+          "cases_found": 4932,
+          "share_of_all_cases_found": 0.6977,
+          "positive_rate_among_tested": 0.324,
+          "cases_found_if_random": 2120.7,
+          "lift_vs_random": 2.326
+        },
+        {
+          "capacity": 0.5,
+          "people_tested": 25368,
+          "cases_found": 6242,
+          "share_of_all_cases_found": 0.883,
+          "positive_rate_among_tested": 0.2461,
+          "cases_found_if_random": 3534.5,
+          "lift_vs_random": 1.766
         }
-      }
+      ]
     },
-    "all": {
-      "model": "random_forest",
-      "n_features": 36,
-      "f1_macro": 0.702521597946812,
-      "accuracy": 0.7502824858757062,
-      "per_class": {
-        "Dropout": {
-          "precision": 0.8204,
-          "recall": 0.7077,
-          "f1": 0.7599,
-          "support": 284
+    "plus_clinical": {
+      "model": "hist_gradient_boosting",
+      "n_features": 21,
+      "roc_auc": 0.8269706250434934,
+      "average_precision": 0.42419767214331683,
+      "screening_yield": [
+        {
+          "capacity": 0.05,
+          "people_tested": 2537,
+          "cases_found": 1363,
+          "share_of_all_cases_found": 0.1928,
+          "positive_rate_among_tested": 0.5372,
+          "cases_found_if_random": 353.5,
+          "lift_vs_random": 3.856
         },
-        "Enrolled": {
-          "precision": 0.4523,
-          "recall": 0.566,
-          "f1": 0.5028,
-          "support": 159
+        {
+          "capacity": 0.1,
+          "people_tested": 5074,
+          "cases_found": 2426,
+          "share_of_all_cases_found": 0.3432,
+          "positive_rate_among_tested": 0.4781,
+          "cases_found_if_random": 707.0,
+          "lift_vs_random": 3.432
         },
-        "Graduate": {
-          "precision": 0.8458,
-          "recall": 0.8439,
-          "f1": 0.8448,
-          "support": 442
+        {
+          "capacity": 0.2,
+          "people_tested": 10147,
+          "cases_found": 4006,
+          "share_of_all_cases_found": 0.5667,
+          "positive_rate_among_tested": 0.3948,
+          "cases_found_if_random": 1413.8,
+          "lift_vs_random": 2.834
+        },
+        {
+          "capacity": 0.3,
+          "people_tested": 15221,
+          "cases_found": 5104,
+          "share_of_all_cases_found": 0.722,
+          "positive_rate_among_tested": 0.3353,
+          "cases_found_if_random": 2120.7,
+          "lift_vs_random": 2.407
+        },
+        {
+          "capacity": 0.5,
+          "people_tested": 25368,
+          "cases_found": 6383,
+          "share_of_all_cases_found": 0.903,
+          "positive_rate_among_tested": 0.2516,
+          "cases_found_if_random": 3534.5,
+          "lift_vs_random": 1.806
         }
-      }
+      ]
     }
   },
-  "information_gain": {
-    "sem1_over_admission": 0.1072,
-    "sem2_over_sem1": 0.0445
+  "equipment_gain": {
+    "scale_over_conversation": 0.0222,
+    "clinical_over_scale": 0.0167,
+    "conversation_share_of_full_auc": 0.881
   },
-  "leakage_probe": {
-    "removed_features": [
-      "Debtor",
-      "Tuition fees up to date"
-    ],
-    "n_features": 22,
-    "f1_macro_without": 0.5135791345026586
+  "brier_scores": {
+    "conversation": 0.10377261773143329,
+    "plus_scale": 0.10019767262979265,
+    "plus_clinical": 0.09738613021651558
   },
-  "dropout_threshold_sweep": [
-    {
-      "threshold": 0.2,
-      "students_flagged": 495,
-      "share_of_cohort_flagged": 0.5593,
-      "dropouts_caught": 261,
-      "recall": 0.919,
-      "precision": 0.5273
+  "permutation_importance_conversation": {
+    "GenHlth": {
+      "mean": 0.11310817398067907,
+      "std": 0.002220321101698272
     },
-    {
-      "threshold": 0.3,
-      "students_flagged": 348,
-      "share_of_cohort_flagged": 0.3932,
-      "dropouts_caught": 229,
-      "recall": 0.8063,
-      "precision": 0.658
+    "Age": {
+      "mean": 0.0580075890986161,
+      "std": 0.0015743995472749421
     },
-    {
-      "threshold": 0.4,
-      "students_flagged": 248,
-      "share_of_cohort_flagged": 0.2802,
-      "dropouts_caught": 190,
-      "recall": 0.669,
-      "precision": 0.7661
+    "Sex": {
+      "mean": 0.0052244932056323,
+      "std": 0.0006222506415251866
     },
-    {
-      "threshold": 0.5,
-      "students_flagged": 195,
-      "share_of_cohort_flagged": 0.2203,
-      "dropouts_caught": 168,
-      "recall": 0.5915,
-      "precision": 0.8615
+    "HvyAlcoholConsump": {
+      "mean": 0.004967673204032935,
+      "std": 0.0011207008035078836
     },
-    {
-      "threshold": 0.6,
-      "students_flagged": 143,
-      "share_of_cohort_flagged": 0.1616,
-      "dropouts_caught": 135,
-      "recall": 0.4754,
-      "precision": 0.9441
+    "DiffWalk": {
+      "mean": 0.004835937030773008,
+      "std": 0.0007517829882706518
     },
-    {
-      "threshold": 0.7,
-      "students_flagged": 100,
-      "share_of_cohort_flagged": 0.113,
-      "dropouts_caught": 97,
-      "recall": 0.3415,
-      "precision": 0.97
-    }
-  ],
-  "permutation_importance_after_sem1": {
-    "Curricular units 1st sem (approved)": {
-      "mean": 0.07738418642687764,
-      "std": 0.007791532393363893
+    "HeartDiseaseorAttack": {
+      "mean": 0.004771487513766867,
+      "std": 0.000502914513175261
     },
-    "Tuition fees up to date": {
-      "mean": 0.04174003687738004,
-      "std": 0.006272253485016985
+    "Income": {
+      "mean": 0.004754711890998228,
+      "std": 0.0005925286613150283
     },
-    "Curricular units 1st sem (grade)": {
-      "mean": 0.02774256028558463,
-      "std": 0.010130235318437302
+    "PhysActivity": {
+      "mean": 0.0011179440263951734,
+      "std": 0.00023526112237486302
     },
-    "Curricular units 1st sem (evaluations)": {
-      "mean": 0.019812038077976102,
-      "std": 0.007433887370564025
+    "Education": {
+      "mean": 0.0010353077831524587,
+      "std": 0.00030578195720405395
     },
-    "Course": {
-      "mean": 0.010515455185413757,
-      "std": 0.004424297072212621
+    "Smoker": {
+      "mean": 0.000826444560142317,
+      "std": 0.00011788687771081415
     },
-    "Scholarship holder": {
-      "mean": 0.008675008819181563,
-      "std": 0.002992973409744609
+    "PhysHlth": {
+      "mean": 0.0007993838928139901,
+      "std": 0.00035802816767118416
     },
-    "Debtor": {
-      "mean": 0.006653426207785984,
-      "std": 0.002826916098359215
+    "AnyHealthcare": {
+      "mean": 0.0005988139098799805,
+      "std": 8.035312775598065e-05
     },
-    "Curricular units 1st sem (enrolled)": {
-      "mean": 0.003512672137004258,
-      "std": 0.004084031833196636
+    "MentHlth": {
+      "mean": 0.0005239051380095117,
+      "std": 0.00016393116510295713
     },
-    "Previous qualification": {
-      "mean": 0.002344015233676733,
-      "std": 0.003951613285113903
+    "Stroke": {
+      "mean": 0.0004422934172729487,
+      "std": 0.00024102871354923132
     },
-    "Application mode": {
-      "mean": 0.001076838243215017,
-      "std": 0.005638249738878136
+    "Fruits": {
+      "mean": 0.0004256662880497142,
+      "std": 0.00019023384871321399
     },
-    "Unemployment rate": {
-      "mean": 0.0008645996740684226,
-      "std": 0.0030383907614379944
+    "NoDocbcCost": {
+      "mean": 0.0002606617536043687,
+      "std": 5.6938426561841604e-05
     },
-    "Daytime/evening attendance": {
-      "mean": 0.0008158067904689536,
-      "std": 0.001888297586934822
-    },
-    "Educational special needs": {
-      "mean": 8.772782807144885e-05,
-      "std": 0.0002631834842143466
-    },
-    "Curricular units 1st sem (without evaluations)": {
-      "mean": -0.00011946480257115643,
-      "std": 0.0016938097893176732
-    },
-    "Nacionality": {
-      "mean": -0.0003512770694363065,
-      "std": 0.0007346908977424803
+    "Veggies": {
+      "mean": 4.902941632263513e-05,
+      "std": 7.536416703355262e-05
     }
   }
 }
