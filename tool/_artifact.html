@@ -1,0 +1,694 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Rank a screening queue for diabetes testing using two spoken questions and no clinical equipment.">
+<title>Two-Question Diabetes Triage</title>
+<style>
+  /* ---- Tokens: light is the base, both themes defined at token level ---- */
+  :root {
+    --ground: #f9fbfa;
+    --panel: #ffffff;
+    --panel-sunk: #f1f5f4;
+    --ink: #10201d;
+    --ink-soft: #4a5f5b;
+    --ink-faint: #7d8f8c;
+    --rule: #dde6e3;
+    --rule-strong: #c3d2ce;
+    --accent: #0f6e64;
+    --accent-soft: #e3f0ed;
+    --p1: #a4331d;
+    --p2: #a86e15;
+    --p3: #4c7546;
+    --p4: #3f6474;
+    --p1-wash: #f7e6e1;
+    --p2-wash: #f8eede;
+    --p3-wash: #e8f0e4;
+    --p4-wash: #e4edf1;
+    --focus: #0f6e64;
+    --shadow: 0 1px 2px rgba(16, 32, 29, .06), 0 6px 18px rgba(16, 32, 29, .05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0d1513;
+      --panel: #141f1d;
+      --panel-sunk: #101a18;
+      --ink: #e9f0ee;
+      --ink-soft: #a3b5b1;
+      --ink-faint: #758884;
+      --rule: #24322f;
+      --rule-strong: #33443f;
+      --accent: #5fb8ab;
+      --accent-soft: #16302c;
+      --p1: #e8836b;
+      --p2: #d7a24a;
+      --p3: #8fb884;
+      --p4: #79a6ba;
+      --p1-wash: #2e1b16;
+      --p2-wash: #2c2313;
+      --p3-wash: #1c2a1a;
+      --p4-wash: #17252b;
+      --focus: #5fb8ab;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .3);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #0d1513;
+    --panel: #141f1d;
+    --panel-sunk: #101a18;
+    --ink: #e9f0ee;
+    --ink-soft: #a3b5b1;
+    --ink-faint: #758884;
+    --rule: #24322f;
+    --rule-strong: #33443f;
+    --accent: #5fb8ab;
+    --accent-soft: #16302c;
+    --p1: #e8836b;
+    --p2: #d7a24a;
+    --p3: #8fb884;
+    --p4: #79a6ba;
+    --p1-wash: #2e1b16;
+    --p2-wash: #2c2313;
+    --p3-wash: #1c2a1a;
+    --p4-wash: #17252b;
+    --focus: #5fb8ab;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .3);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 2rem) 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  /* ---- Masthead ---- */
+  .masthead { display: flex; flex-direction: column; gap: .75rem; }
+
+  .eyebrow {
+    font-size: .72rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  h1 {
+    font-family: ui-serif, Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    font-size: clamp(1.9rem, 5vw, 2.8rem);
+    line-height: 1.1;
+    letter-spacing: -.015em;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  .standfirst {
+    color: var(--ink-soft);
+    max-width: 46ch;
+    font-size: 1.03rem;
+    margin: 0;
+  }
+
+  /* ---- Panels ---- */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel-head {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .panel-title {
+    font-family: ui-serif, Georgia, serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .panel-note { font-size: .82rem; color: var(--ink-faint); margin: 0; }
+
+  /* ---- Questions ---- */
+  .qblock { padding: 1.25rem; border-bottom: 1px solid var(--rule); }
+  .qblock:last-of-type { border-bottom: 0; }
+
+  .qlabel {
+    display: flex;
+    gap: .6rem;
+    align-items: baseline;
+    margin-bottom: .85rem;
+  }
+
+  .qnum {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: .74rem;
+    color: var(--accent);
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    padding: .05rem .35rem;
+    flex: none;
+  }
+
+  .qtext { font-weight: 500; font-size: 1rem; }
+
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  .options { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .options.ages { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+
+  .opt { position: relative; }
+  .opt input {
+    position: absolute;
+    opacity: 0;
+    width: 100%; height: 100%;
+    margin: 0; cursor: pointer;
+  }
+
+  .opt span {
+    display: block;
+    text-align: center;
+    padding: .6rem .8rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    background: var(--panel-sunk);
+    font-size: .92rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    transition: background .12s, border-color .12s, color .12s;
+    user-select: none;
+  }
+
+  .options.ages .opt span { font-family: ui-monospace, Menlo, monospace; font-size: .84rem; }
+
+  .opt input:hover + span { border-color: var(--accent); color: var(--ink); }
+  .opt input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .opt input:checked + span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  :root[data-theme="dark"] .opt input:checked + span { color: #08201d; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .opt input:checked + span { color: #08201d; }
+  }
+
+  /* ---- Result ---- */
+  .result { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  .result-empty { color: var(--ink-faint); font-style: italic; }
+
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-family: ui-serif, Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    padding: .5rem 1rem;
+    border-radius: 3px;
+    border-left: 5px solid currentColor;
+  }
+
+  .badge[data-tier="Priority 1"] { color: var(--p1); background: var(--p1-wash); }
+  .badge[data-tier="Priority 2"] { color: var(--p2); background: var(--p2-wash); }
+  .badge[data-tier="Priority 3"] { color: var(--p3); background: var(--p3-wash); }
+  .badge[data-tier="Priority 4"] { color: var(--p4); background: var(--p4-wash); }
+
+  .verdict-copy { flex: 1 1 16rem; }
+  .verdict-copy strong { display: block; font-size: 1.02rem; }
+  .verdict-copy span { color: var(--ink-soft); font-size: .92rem; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .stat { background: var(--panel); padding: .8rem .9rem; }
+  .stat dt {
+    font-size: .7rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 .25rem;
+  }
+  .stat dd {
+    margin: 0;
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.32rem;
+    font-weight: 600;
+  }
+  .stat small { display: block; font-family: system-ui, sans-serif; font-size: .74rem; color: var(--ink-faint); font-weight: 400; }
+
+  .floor-note {
+    margin: 0;
+    padding: .7rem .9rem;
+    border-left: 3px solid var(--p2);
+    background: var(--p2-wash);
+    font-size: .85rem;
+    color: var(--ink-soft);
+    border-radius: 0 3px 3px 0;
+  }
+
+  /* ---- Matrix ---- */
+  .matrix-scroll { overflow-x: auto; padding: 1.25rem; }
+
+  table { border-collapse: collapse; width: 100%; min-width: 44rem; }
+
+  caption { text-align: left; color: var(--ink-faint); font-size: .82rem; padding-bottom: .8rem; }
+
+  th, td {
+    border: 1px solid var(--rule);
+    padding: .4rem .3rem;
+    text-align: center;
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: .78rem;
+  }
+
+  thead th {
+    font-family: system-ui, sans-serif;
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+    letter-spacing: .03em;
+  }
+
+  tbody th {
+    font-family: system-ui, sans-serif;
+    text-align: left;
+    padding-left: .6rem;
+    font-size: .82rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  td[data-tier="Priority 1"] { background: var(--p1-wash); color: var(--p1); font-weight: 600; }
+  td[data-tier="Priority 2"] { background: var(--p2-wash); color: var(--p2); }
+  td[data-tier="Priority 3"] { background: var(--p3-wash); color: var(--p3); }
+  td[data-tier="Priority 4"] { background: var(--p4-wash); color: var(--p4); }
+
+  td.is-current { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0 1.25rem 1.25rem; font-size: .8rem; }
+  .legend span { display: flex; align-items: center; gap: .4rem; color: var(--ink-soft); }
+  .swatch { width: .85rem; height: .85rem; border-radius: 2px; border: 1px solid var(--rule-strong); }
+
+  /* ---- Notes ---- */
+  .notes { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .note h3 {
+    font-family: ui-serif, Georgia, serif;
+    font-size: 1rem;
+    margin: 0 0 .4rem;
+  }
+  .note p { margin: 0; color: var(--ink-soft); font-size: .92rem; }
+
+  .caution {
+    border-left: 3px solid var(--p1);
+    background: var(--p1-wash);
+    padding: 1rem 1.15rem;
+    border-radius: 0 3px 3px 0;
+  }
+  .caution strong { color: var(--p1); }
+  .caution p { margin: .3rem 0 0; color: var(--ink-soft); font-size: .93rem; }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.25rem;
+    color: var(--ink-faint);
+    font-size: .84rem;
+  }
+  footer a { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  /* ---- Print: the card the report actually recommends deploying ----
+     On paper the interactive half is dead weight. Printing gives you the
+     65-cell matrix and the caution, full width, in ink-light colours. */
+  @media print {
+    :root {
+      --ground: #fff; --panel: #fff; --panel-sunk: #fff;
+      --ink: #000; --ink-soft: #333; --ink-faint: #555;
+      --rule: #999; --rule-strong: #666;
+      --p1-wash: #fff; --p2-wash: #fff; --p3-wash: #fff; --p4-wash: #fff;
+      --shadow: none;
+    }
+
+    .qblock, .result, .panel-note, footer, .notes { display: none; }
+
+    .wrap { max-width: none; padding: 0; gap: 1rem; }
+    .panel { border: 1px solid var(--rule); box-shadow: none; break-inside: avoid; }
+    .matrix-scroll { overflow: visible; padding: .5rem; }
+    table { min-width: 0; font-size: 8pt; }
+
+    h1 { font-size: 16pt; }
+    .standfirst { font-size: 9pt; }
+
+    /* Tier stays legible without background fills. */
+    td[data-tier="Priority 1"] { font-weight: 700; border-width: 2px; }
+    td[data-tier="Priority 2"] { font-weight: 600; }
+    td[data-tier="Priority 4"] { color: #777; }
+
+    .caution { border: 1px solid #000; break-inside: avoid; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Community screening instrument</p>
+    <h1>Which two questions decide who gets the test kit?</h1>
+    <p class="standfirst">
+      A free screening event has more people in line than it has blood test kits.
+      This instrument ranks the queue using two spoken questions and no equipment.
+    </p>
+  </header>
+
+  <section class="panel" aria-labelledby="ask-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="ask-title">Ask the attendee</h2>
+      <p class="panel-note">Takes about ten seconds. Nothing to measure.</p>
+    </div>
+
+    <div class="qblock">
+      <div class="qlabel">
+        <span class="qnum" aria-hidden="true">Q1</span>
+        <span class="qtext">Would you say that in general your health is&hellip;</span>
+      </div>
+      <fieldset>
+        <legend>General health</legend>
+        <div class="options" id="health-options"></div>
+      </fieldset>
+    </div>
+
+    <div class="qblock">
+      <div class="qlabel">
+        <span class="qnum" aria-hidden="true">Q2</span>
+        <span class="qtext">Which age band are you in?</span>
+      </div>
+      <fieldset>
+        <legend>Age band</legend>
+        <div class="options ages" id="age-options"></div>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="result-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="result-title">Screening priority</h2>
+      <p class="panel-note">Updates as you answer</p>
+    </div>
+    <div class="result" id="result" aria-live="polite">
+      <p class="result-empty">Answer both questions to see where this person falls in the queue.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="matrix-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="matrix-title">The whole instrument</h2>
+      <p class="panel-note">65 cells &mdash; print this page for the paper version</p>
+    </div>
+    <div class="matrix-scroll">
+      <table id="matrix">
+        <caption>
+          Predicted probability of diabetes (%) for each combination. This grid is the
+          deployable artifact: printed on a card, it needs no device at all.
+        </caption>
+      </table>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="caution">
+    <strong>This is not a diagnosis.</strong>
+    <p>
+      It decides testing order, nothing more. Everyone flagged still needs the actual
+      test, and a low priority does not mean a person is free of diabetes &mdash; at 20%
+      testing capacity this approach still misses about half of all cases. Anyone with
+      symptoms should be tested regardless of what this says.
+    </p>
+  </div>
+
+  <section class="notes">
+    <div class="note">
+      <h3>Where the numbers come from</h3>
+      <p>
+        A gradient boosting model trained on 202,944 responses to the CDC's
+        Behavioral Risk Factor Surveillance System survey, then evaluated on
+        50,736 held-out people it never saw during training.
+      </p>
+    </div>
+    <div class="note">
+      <h3>Why only two questions</h3>
+      <p>
+        Adding the other fifteen survey questions moves ranking accuracy from
+        0.772 to 0.788 AUC. A full clinical workup &mdash; blood pressure cuff and
+        cholesterol history &mdash; reaches 0.827. Two questions capture 83% of that.
+      </p>
+    </div>
+    <div class="note">
+      <h3>What it does not see</h3>
+      <p>
+        The survey records diagnosed diabetes only. People who have it and have
+        never been told are counted as healthy here, and they skew toward those
+        with the least access to care &mdash; so this likely under-ranks the very
+        people a screening event exists to reach.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Built for the ReverieHacks 2026 Datathon track. Data:
+    <a href="https://archive.ics.uci.edu/dataset/891/cdc+diabetes+health+indicators">CDC
+    Diabetes Health Indicators</a>, UCI Machine Learning Repository (CC BY 4.0),
+    derived from BRFSS 2015. Full method and limitations in the project report.
+  </footer>
+</div>
+
+<script>
+  const DATA = {"generated_by":"src/export_tool.py","model":"HistGradientBoostingClassifier on GenHlth + Age","trained_on":"202944 BRFSS 2015 respondents (80% training split)","observed_rates_from":"training split only, so the reality check is out-of-sample for the tool's users","survivorship_floor":"The oldest age band inherits the score of the band below whenever the raw estimate is lower. Falling prevalence after 74 reflects survey survivorship, not falling risk.","n_cells_floored":4,"questions":["Would you say your health in general is excellent, very good, good, fair, or poor?","Which age band are you in?"],"population_prevalence":0.1393,"tier_cutoffs":[0.2,0.4,0.7],"genHlthLabels":{"1":"Excellent","2":"Very good","3":"Good","4":"Fair","5":"Poor"},"ageLabels":{"1":"18-24","2":"25-29","3":"30-34","4":"35-39","5":"40-44","6":"45-49","7":"50-54","8":"55-59","9":"60-64","10":"65-69","11":"70-74","12":"75-79","13":"80+"},"table":[{"genHlth":5,"genHlthLabel":"Poor","age":11,"ageLabel":"70-74","score":0.4522,"rawScore":0.4522,"floored":false,"observedRate":0.4472,"respondents":975,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":10,"ageLabel":"65-69","score":0.4507,"rawScore":0.4507,"floored":false,"observedRate":0.4596,"respondents":1301,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":12,"ageLabel":"75-79","score":0.4136,"rawScore":0.4136,"floored":false,"observedRate":0.4084,"respondents":759,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":13,"ageLabel":"80+","score":0.4136,"rawScore":0.339,"floored":true,"observedRate":0.333,"respondents":1021,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":9,"ageLabel":"60-64","score":0.3968,"rawScore":0.3968,"floored":false,"observedRate":0.3926,"respondents":1508,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":11,"ageLabel":"70-74","score":0.3898,"rawScore":0.3898,"floored":false,"observedRate":0.3923,"respondents":2730,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":10,"ageLabel":"65-69","score":0.3882,"rawScore":0.3882,"floored":false,"observedRate":0.3882,"respondents":3583,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":8,"ageLabel":"55-59","score":0.3874,"rawScore":0.3874,"floored":false,"observedRate":0.3819,"respondents":1461,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":7,"ageLabel":"50-54","score":0.3661,"rawScore":0.3661,"floored":false,"observedRate":0.3597,"respondents":1162,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":9,"ageLabel":"60-64","score":0.362,"rawScore":0.362,"floored":false,"observedRate":0.3608,"respondents":3645,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":6,"ageLabel":"45-49","score":0.3448,"rawScore":0.3448,"floored":false,"observedRate":0.3497,"respondents":612,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":13,"ageLabel":"80+","score":0.344,"rawScore":0.2666,"floored":true,"observedRate":0.2671,"respondents":2535,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":12,"ageLabel":"75-79","score":0.344,"rawScore":0.344,"floored":false,"observedRate":0.3464,"respondents":1963,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":5,"ageLabel":"40-44","score":0.3242,"rawScore":0.3242,"floored":false,"observedRate":0.3247,"respondents":348,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":8,"ageLabel":"55-59","score":0.3177,"rawScore":0.3177,"floored":false,"observedRate":0.3173,"respondents":3259,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":7,"ageLabel":"50-54","score":0.2897,"rawScore":0.2897,"floored":false,"observedRate":0.2895,"respondents":2501,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":11,"ageLabel":"70-74","score":0.2723,"rawScore":0.2723,"floored":false,"observedRate":0.2712,"respondents":5978,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":10,"ageLabel":"65-69","score":0.2616,"rawScore":0.2616,"floored":false,"observedRate":0.264,"respondents":7800,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":6,"ageLabel":"45-49","score":0.258,"rawScore":0.258,"floored":false,"observedRate":0.2522,"respondents":1697,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":12,"ageLabel":"75-79","score":0.2419,"rawScore":0.2419,"floored":false,"observedRate":0.2403,"respondents":4453,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":13,"ageLabel":"80+","score":0.2419,"rawScore":0.1937,"floored":true,"observedRate":0.1946,"respondents":4783,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":9,"ageLabel":"60-64","score":0.2212,"rawScore":0.2212,"floored":false,"observedRate":0.2237,"respondents":7847,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":3,"ageLabel":"30-34","score":0.2004,"rawScore":0.2004,"floored":false,"observedRate":0.1818,"respondents":143,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":4,"ageLabel":"35-39","score":0.1983,"rawScore":0.1983,"floored":false,"observedRate":0.2017,"respondents":233,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":5,"ageLabel":"40-44","score":0.1934,"rawScore":0.1934,"floored":false,"observedRate":0.2003,"respondents":1203,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":8,"ageLabel":"55-59","score":0.169,"rawScore":0.169,"floored":false,"observedRate":0.1717,"respondents":7187,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":4,"ageLabel":"35-39","score":0.16,"rawScore":0.16,"floored":false,"observedRate":0.1587,"respondents":895,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":7,"ageLabel":"50-54","score":0.1463,"rawScore":0.1463,"floored":false,"observedRate":0.1493,"respondents":5955,"tier":"Priority 2"},{"genHlth":2,"genHlthLabel":"Very good","age":13,"ageLabel":"80+","score":0.1352,"rawScore":0.1209,"floored":true,"observedRate":0.1206,"respondents":4103,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":12,"ageLabel":"75-79","score":0.1352,"rawScore":0.1352,"floored":false,"observedRate":0.1349,"respondents":3952,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":11,"ageLabel":"70-74","score":0.1349,"rawScore":0.1349,"floored":false,"observedRate":0.1363,"respondents":6258,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":3,"ageLabel":"30-34","score":0.1243,"rawScore":0.1243,"floored":false,"observedRate":0.1254,"respondents":646,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":6,"ageLabel":"45-49","score":0.1199,"rawScore":0.1199,"floored":false,"observedRate":0.1176,"respondents":4573,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":1,"ageLabel":"18-24","score":0.1135,"rawScore":0.1135,"floored":false,"observedRate":0.122,"respondents":41,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":10,"ageLabel":"65-69","score":0.1115,"rawScore":0.1115,"floored":false,"observedRate":0.1129,"respondents":8885,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":5,"ageLabel":"40-44","score":0.0986,"rawScore":0.0986,"floored":false,"observedRate":0.0983,"respondents":3674,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":2,"ageLabel":"25-29","score":0.094,"rawScore":0.094,"floored":false,"observedRate":0.097,"respondents":402,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":9,"ageLabel":"60-64","score":0.084,"rawScore":0.084,"floored":false,"observedRate":0.0837,"respondents":9114,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":13,"ageLabel":"80+","score":0.0819,"rawScore":0.0819,"floored":false,"observedRate":0.0811,"respondents":1516,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":2,"ageLabel":"25-29","score":0.0795,"rawScore":0.0795,"floored":false,"observedRate":0.0714,"respondents":56,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":12,"ageLabel":"75-79","score":0.0657,"rawScore":0.0657,"floored":false,"observedRate":0.0651,"respondents":1598,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":1,"ageLabel":"18-24","score":0.0655,"rawScore":0.0655,"floored":false,"observedRate":0.059,"respondents":288,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":8,"ageLabel":"55-59","score":0.0633,"rawScore":0.0633,"floored":false,"observedRate":0.0636,"respondents":8596,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":4,"ageLabel":"35-39","score":0.0589,"rawScore":0.0589,"floored":false,"observedRate":0.0582,"respondents":3127,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":11,"ageLabel":"70-74","score":0.0568,"rawScore":0.0568,"floored":false,"observedRate":0.0555,"respondents":2848,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":7,"ageLabel":"50-54","score":0.0537,"rawScore":0.0537,"floored":false,"observedRate":0.0526,"respondents":7489,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":10,"ageLabel":"65-69","score":0.0451,"rawScore":0.0451,"floored":false,"observedRate":0.0457,"respondents":4110,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":6,"ageLabel":"45-49","score":0.0349,"rawScore":0.0349,"floored":false,"observedRate":0.0343,"respondents":5750,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":3,"ageLabel":"30-34","score":0.0327,"rawScore":0.0327,"floored":false,"observedRate":0.0357,"respondents":2408,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":2,"ageLabel":"25-29","score":0.0281,"rawScore":0.0281,"floored":false,"observedRate":0.0288,"respondents":1597,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":9,"ageLabel":"60-64","score":0.0261,"rawScore":0.0261,"floored":false,"observedRate":0.0262,"respondents":4423,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":5,"ageLabel":"40-44","score":0.0249,"rawScore":0.0249,"floored":false,"observedRate":0.0241,"respondents":4860,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":4,"ageLabel":"35-39","score":0.0189,"rawScore":0.0189,"floored":false,"observedRate":0.0183,"respondents":4323,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":8,"ageLabel":"55-59","score":0.0177,"rawScore":0.0177,"floored":false,"observedRate":0.0182,"respondents":4274,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":3,"ageLabel":"30-34","score":0.0167,"rawScore":0.0167,"floored":false,"observedRate":0.0157,"respondents":3509,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":1,"ageLabel":"18-24","score":0.0149,"rawScore":0.0149,"floored":false,"observedRate":0.015,"respondents":1200,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":7,"ageLabel":"50-54","score":0.0143,"rawScore":0.0143,"floored":false,"observedRate":0.0145,"respondents":4001,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":6,"ageLabel":"45-49","score":0.0117,"rawScore":0.0117,"floored":false,"observedRate":0.0103,"respondents":3300,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":1,"ageLabel":"18-24","score":0.0104,"rawScore":0.0104,"floored":false,"observedRate":0.0104,"respondents":1825,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":2,"ageLabel":"25-29","score":0.0082,"rawScore":0.0082,"floored":false,"observedRate":0.0077,"respondents":2469,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":4,"ageLabel":"35-39","score":0.0081,"rawScore":0.0081,"floored":false,"observedRate":0.0085,"respondents":2470,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":5,"ageLabel":"40-44","score":0.0063,"rawScore":0.0063,"floored":false,"observedRate":0.0063,"respondents":2859,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":1,"ageLabel":"18-24","score":0.0049,"rawScore":0.0049,"floored":false,"observedRate":0.0044,"respondents":1139,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":3,"ageLabel":"30-34","score":0.0032,"rawScore":0.0032,"floored":false,"observedRate":0.0028,"respondents":2175,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":2,"ageLabel":"25-29","score":0.0023,"rawScore":0.0023,"floored":false,"observedRate":0.0019,"respondents":1549,"tier":"Priority 4"}]};
+
+  const TIER_COPY = {
+    "Priority 1": {
+      lead: "Test first.",
+      detail: "This person is in the highest-risk group. Give them a kit while kits remain."
+    },
+    "Priority 2": {
+      lead: "Test if kits allow.",
+      detail: "Above average risk. Queue behind Priority 1, ahead of everyone else."
+    },
+    "Priority 3": {
+      lead: "Lower priority.",
+      detail: "Below the population average. Test only once higher tiers are cleared."
+    },
+    "Priority 4": {
+      lead: "Lowest priority.",
+      detail: "Well below average risk. Offer advice and a referral rather than a kit."
+    }
+  };
+
+  const TIER_ORDER = ["Priority 1", "Priority 2", "Priority 3", "Priority 4"];
+  const TIER_VAR = { "Priority 1": "--p1", "Priority 2": "--p2", "Priority 3": "--p3", "Priority 4": "--p4" };
+
+  const lookup = new Map(DATA.table.map(r => [r.genHlth + ":" + r.age, r]));
+  const healthKeys = Object.keys(DATA.genHlthLabels).map(Number).sort((a, b) => a - b);
+  const ageKeys = Object.keys(DATA.ageLabels).map(Number).sort((a, b) => a - b);
+
+  let chosenHealth = null;
+  let chosenAge = null;
+
+  const pct = v => (v * 100).toFixed(1) + "%";
+
+  function buildOptions(container, keys, labels, name, onPick) {
+    container.innerHTML = "";
+    keys.forEach(key => {
+      const id = name + "-" + key;
+      const wrap = document.createElement("label");
+      wrap.className = "opt";
+      wrap.setAttribute("for", id);
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = name;
+      input.id = id;
+      input.value = key;
+      input.addEventListener("change", () => onPick(key));
+
+      const span = document.createElement("span");
+      span.textContent = labels[key];
+
+      wrap.append(input, span);
+      container.append(wrap);
+    });
+  }
+
+  function buildMatrix() {
+    const table = document.getElementById("matrix");
+    const caption = table.querySelector("caption");
+    table.innerHTML = "";
+    table.append(caption);
+
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    headRow.append(document.createElement("th"));
+    ageKeys.forEach(a => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = DATA.ageLabels[a];
+      headRow.append(th);
+    });
+    thead.append(headRow);
+
+    const tbody = document.createElement("tbody");
+    healthKeys.forEach(h => {
+      const row = document.createElement("tr");
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = DATA.genHlthLabels[h];
+      row.append(th);
+
+      ageKeys.forEach(a => {
+        const cell = lookup.get(h + ":" + a);
+        const td = document.createElement("td");
+        td.id = "cell-" + h + "-" + a;
+        if (cell) {
+          td.dataset.tier = cell.tier;
+          td.textContent = (cell.score * 100).toFixed(0);
+          td.title = DATA.genHlthLabels[h] + ", age " + DATA.ageLabels[a] +
+            " -- " + cell.tier + ", predicted " + pct(cell.score);
+        }
+        row.append(td);
+      });
+      tbody.append(row);
+    });
+
+    table.append(thead, tbody);
+  }
+
+  function buildLegend() {
+    const legend = document.getElementById("legend");
+    legend.innerHTML = "";
+    TIER_ORDER.forEach(tier => {
+      const cells = DATA.table.filter(r => r.tier === tier);
+      if (!cells.length) return;
+      const people = cells.reduce((sum, r) => sum + r.respondents, 0);
+      const total = DATA.table.reduce((sum, r) => sum + r.respondents, 0);
+
+      const item = document.createElement("span");
+      const swatch = document.createElement("span");
+      swatch.className = "swatch";
+      swatch.style.background = "var(" + TIER_VAR[tier] + ")";
+      item.append(swatch, document.createTextNode(
+        tier + " — " + (people / total * 100).toFixed(0) + "% of people"
+      ));
+      legend.append(item);
+    });
+  }
+
+  function render() {
+    const result = document.getElementById("result");
+
+    document.querySelectorAll("td.is-current").forEach(td => td.classList.remove("is-current"));
+
+    if (chosenHealth === null || chosenAge === null) {
+      result.innerHTML = '<p class="result-empty">Answer both questions to see where this person falls in the queue.</p>';
+      return;
+    }
+
+    const cell = lookup.get(chosenHealth + ":" + chosenAge);
+    if (!cell) {
+      result.innerHTML = '<p class="result-empty">No data for that combination.</p>';
+      return;
+    }
+
+    const current = document.getElementById("cell-" + chosenHealth + "-" + chosenAge);
+    if (current) current.classList.add("is-current");
+
+    const copy = TIER_COPY[cell.tier];
+    const lift = cell.observedRate / DATA.population_prevalence;
+
+    const flooredNote = cell.floored
+      ? `<p class="floor-note">Adjusted upward from ${pct(cell.rawScore)}. Survey
+         data shows lower diabetes rates past 80, but that reflects who lives long
+         enough to answer a phone survey &mdash; not lower risk. This person is
+         scored as though they were in the 75-79 band.</p>`
+      : "";
+
+    result.innerHTML = `
+      <div class="verdict">
+        <div class="badge" data-tier="${cell.tier}">${cell.tier}</div>
+        <div class="verdict-copy">
+          <strong>${copy.lead}</strong>
+          <span>${copy.detail}</span>
+        </div>
+      </div>
+      <dl class="stats">
+        <div class="stat">
+          <dt>Model estimate</dt>
+          <dd>${pct(cell.score)}</dd>
+          <small>predicted chance of diabetes</small>
+        </div>
+        <div class="stat">
+          <dt>Observed rate</dt>
+          <dd>${pct(cell.observedRate)}</dd>
+          <small>among ${cell.respondents.toLocaleString()} real respondents</small>
+        </div>
+        <div class="stat">
+          <dt>Versus average</dt>
+          <dd>${lift.toFixed(1)}&times;</dd>
+          <small>population rate is ${pct(DATA.population_prevalence)}</small>
+        </div>
+      </dl>
+      ${flooredNote}
+    `;
+  }
+
+  buildOptions(
+    document.getElementById("health-options"),
+    healthKeys, DATA.genHlthLabels, "health",
+    key => { chosenHealth = key; render(); }
+  );
+  buildOptions(
+    document.getElementById("age-options"),
+    ageKeys, DATA.ageLabels, "age",
+    key => { chosenAge = key; render(); }
+  );
+  buildMatrix();
+  buildLegend();
+  render();
+</script>

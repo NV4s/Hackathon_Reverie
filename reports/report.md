@@ -106,6 +106,32 @@ Honest accounting matters more here than a long cleaning section:
   range (12-98) is implausible-looking but medically attainable, and the tree
   models used here are insensitive to it.
 
+### The survey weights are missing, and that matters for some numbers
+
+BRFSS is a complex stratified survey. The CDC publishes raking weights so that
+respondents can be projected to the US population, correcting for unequal
+selection probability and non-response. **This UCI extract does not include
+them**, so every figure here is computed on unweighted respondents.
+
+The consequence is not uniform, and it is worth separating:
+
+- **Ranking is essentially unaffected.** ROC-AUC depends on the order of
+  predicted risk within the sample, and the yield curve is a ranking statistic
+  too. These are the numbers the recommendation rests on.
+- **Population quantities are respondent quantities.** The 13.93% prevalence is
+  the share among *respondents*, not a US estimate — the CDC's weighted figure
+  is lower. The income gradient in Section 1 is likewise a respondent gradient.
+  Both are used qualitatively here, and the direction of those effects is well
+  established elsewhere, but the exact percentages should not be quoted as
+  national statistics.
+- **The tool's tier cutoffs are the real casualty.** `src/export_tool.py`
+  assigns priority tiers by cumulative *respondent* share, so "Priority 1 is
+  the top 17.4% of people" means the top 17.4% of BRFSS respondents. A site
+  whose queue differs from the respondent mix — which it will — should expect
+  the tiers to cover different fractions of its own crowd. Since the protocol
+  is "work down the list until the kits run out", this affects labelling more
+  than behaviour, but it is a real caveat on the tier percentages.
+
 ### The limitation that matters most
 
 The target is **self-reported diagnosis**, not a lab result. Anyone who has
@@ -302,6 +328,44 @@ in a queue. A site that can afford five questions should ask five; the argument
 of this report is that a site that can afford only two is not thereby excluded
 from doing something useful.
 
+### Does the lift survive a real screening queue?
+
+This is the most serious threat to the headline number, so it gets its own
+experiment rather than a caveat.
+
+Every figure above is computed on a random 20% of a national telephone survey.
+The people who actually queue at a free screening event are not a random draw
+from America — they are older, poorer, sicker, and less likely to have a regular
+doctor. Lift over random depends on how much the ranked population *varies*, so
+compressing that variation should shrink it.
+
+It does. Re-scoring the conversation-tier model on subgroups that stand in for
+plausible screening-event crowds:
+
+| Who is in the queue | n | Prevalence | AUC | Cases found at 20% | Lift |
+|---|---|---|---|---|---|
+| Whole test set (the headline) | 50,736 | 13.9% | 0.7881 | 49.8% | **2.49x** |
+| No health coverage | 2,503 | 11.3% | 0.8134 | 53.5% | 2.68x |
+| Could not afford a doctor | 4,180 | 17.1% | 0.7628 | 43.6% | 2.18x |
+| Aged 50 or over | 35,887 | 17.5% | 0.7485 | 43.1% | 2.15x |
+| Household income under $25k | 11,418 | 22.7% | 0.7318 | 37.9% | 1.89x |
+| Aged 50+ **and** under $25k | 8,634 | 26.5% | 0.6916 | 34.1% | **1.71x** |
+
+**The headline 2.49x is optimistic for a real event.** In the most compressed
+realistic crowd — an older, low-income neighbourhood — it falls to 1.71x, a
+third lower. Any programme planning against this should use the number for the
+population it actually serves, not the national figure.
+
+What survives is the conclusion. Even at 1.71x, a site testing 20% of its queue
+finds 34.1% of the cases present instead of 20%, at no equipment cost. The
+method degrades gracefully rather than collapsing, and it never drops below
+random in any subgroup tested.
+
+There is a second, quieter reading of the same table. The subgroup where the
+model does *best* — people with no health coverage, 2.68x — is the group least
+likely to be diagnosed through ordinary care. That is a favourable accident for
+a tool aimed at exactly them.
+
 ### Does the result depend on repeated answer patterns?
 
 Section 2 keeps 24,206 duplicate answer patterns on the grounds that they are
@@ -349,8 +413,15 @@ programme acting on it needs to know them:
    80+. The most likely explanation is survivorship — people with long-standing
    diabetes are less likely to reach 80 and answer a phone survey. A model
    learns "80+ is lower risk," which is true of *survey respondents* and
-   misleading about *people*. A deployed system should floor the risk estimate
-   for the oldest band rather than trust this.
+   misleading about *people*.
+
+   **This one is corrected rather than just noted.** `src/export_tool.py`
+   applies a survivorship floor: the oldest band inherits the score of the band
+   below it whenever the raw estimate would be lower. Four of the 65 cells are
+   affected — the shipped tool would otherwise have scored a person in poor
+   health aged 80+ at 0.339, below the 0.414 it gives the same person five
+   years younger. The tool shows the adjustment and the unadjusted figure side
+   by side rather than hiding the intervention.
 
 4. **The target is diagnosed diabetes.** As described in Section 2, this
    probably biases the model against the hardest-to-reach population.
@@ -367,6 +438,21 @@ programme acting on it needs to know them:
    the reported numbers are honest, but the *choice to run it* was informed by
    held-out data. A stricter design would have computed that importance on a
    validation fold carved out of training.
+
+7. **The instrument is gameable, and it rations something people want.** The
+   strongest predictor is self-rated health — unverifiable, and asked of people
+   standing in a queue for a scarce free test. At a recurring event, attendees
+   will work out that answering *poor* moves them up the list. At that point
+   `GenHlth` stops measuring health and starts measuring who has learned how
+   the system works, which will not be distributed evenly.
+
+   This is a genuine design weakness, not a hypothetical. Three mitigations
+   worth taking: ask the question before explaining the protocol; treat the
+   ordering as advisory for volunteers rather than a visible score; and monitor
+   the answer distribution across events, since a queue that becomes uniformly
+   *poor* is the signal that the instrument has stopped working. None of these
+   fully solve it. Any triage tool that rations a desirable good has this
+   problem, and it should be planned for rather than discovered.
 
 There is also a fairness consideration in using income and education as
 predictors. They carry real signal, but a system that routes scarce resources

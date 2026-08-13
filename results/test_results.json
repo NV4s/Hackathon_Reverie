@@ -263,6 +263,50 @@
       }
     }
   },
+  "queue_sensitivity": {
+    "whole test set": {
+      "n": 50736,
+      "prevalence": 0.1393,
+      "auc": 0.7880732319160679,
+      "share_of_cases_found_at_20pct": 0.4975,
+      "lift_vs_random": 2.488
+    },
+    "could not afford a doctor": {
+      "n": 4180,
+      "prevalence": 0.1713,
+      "auc": 0.7627730398544647,
+      "share_of_cases_found_at_20pct": 0.4358,
+      "lift_vs_random": 2.179
+    },
+    "no health coverage": {
+      "n": 2503,
+      "prevalence": 0.1127,
+      "auc": 0.8133707581723139,
+      "share_of_cases_found_at_20pct": 0.5355,
+      "lift_vs_random": 2.677
+    },
+    "aged 50 or over": {
+      "n": 35887,
+      "prevalence": 0.175,
+      "auc": 0.7484589015748337,
+      "share_of_cases_found_at_20pct": 0.4308,
+      "lift_vs_random": 2.154
+    },
+    "household income under $25k": {
+      "n": 11418,
+      "prevalence": 0.2268,
+      "auc": 0.731790039764666,
+      "share_of_cases_found_at_20pct": 0.3788,
+      "lift_vs_random": 1.894
+    },
+    "aged 50+ and under $25k": {
+      "n": 8634,
+      "prevalence": 0.2651,
+      "auc": 0.6915907821041531,
+      "share_of_cases_found_at_20pct": 0.3412,
+      "lift_vs_random": 1.706
+    }
+  },
   "permutation_importance_conversation": {
     "GenHlth": {
       "mean": 0.11310817398067907,

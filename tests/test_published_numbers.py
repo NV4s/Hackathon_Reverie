@@ -216,11 +216,16 @@ class TestLookupTableIntegrity:
             assert min(by_tier[higher]) >= max(by_tier[lower])
 
     def test_scores_track_observed_rates(self, results):
-        """The tool shows both numbers side by side; they must broadly agree."""
+        """The tool shows both numbers side by side; they must broadly agree.
+
+        Compared on rawScore. Floored cells are deliberately raised above their
+        observed rate, because the observed rate there is the survivorship
+        artefact the floor exists to correct.
+        """
         cells = [c for c in results["lookup_table"]["table"] if c["respondents"] >= 500]
         assert len(cells) > 30
         for cell in cells:
-            assert abs(cell["score"] - cell["observedRate"]) < 0.06
+            assert abs(cell["rawScore"] - cell["observedRate"]) < 0.06
 
     def test_every_cell_is_labelled(self, results):
         for cell in results["lookup_table"]["table"]:

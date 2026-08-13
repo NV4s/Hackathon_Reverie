@@ -2,6 +2,9 @@
   "generated_by": "src/export_tool.py",
   "model": "HistGradientBoostingClassifier on GenHlth + Age",
   "trained_on": "202944 BRFSS 2015 respondents (80% training split)",
+  "observed_rates_from": "training split only, so the reality check is out-of-sample for the tool's users",
+  "survivorship_floor": "The oldest age band inherits the score of the band below whenever the raw estimate is lower. Falling prevalence after 74 reflects survey survivorship, not falling risk.",
+  "n_cells_floored": 4,
   "questions": [
     "Would you say your health in general is excellent, very good, good, fair, or poor?",
     "Which age band are you in?"
@@ -41,8 +44,10 @@
       "age": 11,
       "ageLabel": "70-74",
       "score": 0.4522,
-      "observedRate": 0.4367,
-      "respondents": 1241,
+      "rawScore": 0.4522,
+      "floored": false,
+      "observedRate": 0.4472,
+      "respondents": 975,
       "tier": "Priority 1"
     },
     {
@@ -51,8 +56,10 @@
       "age": 10,
       "ageLabel": "65-69",
       "score": 0.4507,
-      "observedRate": 0.454,
-      "respondents": 1641,
+      "rawScore": 0.4507,
+      "floored": false,
+      "observedRate": 0.4596,
+      "respondents": 1301,
       "tier": "Priority 1"
     },
     {
@@ -61,8 +68,22 @@
       "age": 12,
       "ageLabel": "75-79",
       "score": 0.4136,
-      "observedRate": 0.4016,
-      "respondents": 976,
+      "rawScore": 0.4136,
+      "floored": false,
+      "observedRate": 0.4084,
+      "respondents": 759,
+      "tier": "Priority 1"
+    },
+    {
+      "genHlth": 5,
+      "genHlthLabel": "Poor",
+      "age": 13,
+      "ageLabel": "80+",
+      "score": 0.4136,
+      "rawScore": 0.339,
+      "floored": true,
+      "observedRate": 0.333,
+      "respondents": 1021,
       "tier": "Priority 1"
     },
     {
@@ -71,8 +92,10 @@
       "age": 9,
       "ageLabel": "60-64",
       "score": 0.3968,
-      "observedRate": 0.397,
-      "respondents": 1937,
+      "rawScore": 0.3968,
+      "floored": false,
+      "observedRate": 0.3926,
+      "respondents": 1508,
       "tier": "Priority 1"
     },
     {
@@ -81,8 +104,10 @@
       "age": 11,
       "ageLabel": "70-74",
       "score": 0.3898,
-      "observedRate": 0.3865,
-      "respondents": 3402,
+      "rawScore": 0.3898,
+      "floored": false,
+      "observedRate": 0.3923,
+      "respondents": 2730,
       "tier": "Priority 1"
     },
     {
@@ -91,8 +116,10 @@
       "age": 10,
       "ageLabel": "65-69",
       "score": 0.3882,
-      "observedRate": 0.3903,
-      "respondents": 4450,
+      "rawScore": 0.3882,
+      "floored": false,
+      "observedRate": 0.3882,
+      "respondents": 3583,
       "tier": "Priority 1"
     },
     {
@@ -101,8 +128,10 @@
       "age": 8,
       "ageLabel": "55-59",
       "score": 0.3874,
-      "observedRate": 0.3814,
-      "respondents": 1809,
+      "rawScore": 0.3874,
+      "floored": false,
+      "observedRate": 0.3819,
+      "respondents": 1461,
       "tier": "Priority 1"
     },
     {
@@ -111,8 +140,10 @@
       "age": 7,
       "ageLabel": "50-54",
       "score": 0.3661,
-      "observedRate": 0.3547,
-      "respondents": 1435,
+      "rawScore": 0.3661,
+      "floored": false,
+      "observedRate": 0.3597,
+      "respondents": 1162,
       "tier": "Priority 1"
     },
     {
@@ -121,8 +152,10 @@
       "age": 9,
       "ageLabel": "60-64",
       "score": 0.362,
-      "observedRate": 0.3638,
-      "respondents": 4568,
+      "rawScore": 0.362,
+      "floored": false,
+      "observedRate": 0.3608,
+      "respondents": 3645,
       "tier": "Priority 1"
     },
     {
@@ -131,8 +164,22 @@
       "age": 6,
       "ageLabel": "45-49",
       "score": 0.3448,
-      "observedRate": 0.3484,
-      "respondents": 752,
+      "rawScore": 0.3448,
+      "floored": false,
+      "observedRate": 0.3497,
+      "respondents": 612,
+      "tier": "Priority 1"
+    },
+    {
+      "genHlth": 4,
+      "genHlthLabel": "Fair",
+      "age": 13,
+      "ageLabel": "80+",
+      "score": 0.344,
+      "rawScore": 0.2666,
+      "floored": true,
+      "observedRate": 0.2671,
+      "respondents": 2535,
       "tier": "Priority 1"
     },
     {
@@ -141,18 +188,10 @@
       "age": 12,
       "ageLabel": "75-79",
       "score": 0.344,
-      "observedRate": 0.3534,
-      "respondents": 2479,
-      "tier": "Priority 1"
-    },
-    {
-      "genHlth": 5,
-      "genHlthLabel": "Poor",
-      "age": 13,
-      "ageLabel": "80+",
-      "score": 0.339,
-      "observedRate": 0.331,
-      "respondents": 1266,
+      "rawScore": 0.344,
+      "floored": false,
+      "observedRate": 0.3464,
+      "respondents": 1963,
       "tier": "Priority 1"
     },
     {
@@ -161,8 +200,10 @@
       "age": 5,
       "ageLabel": "40-44",
       "score": 0.3242,
-      "observedRate": 0.3188,
-      "respondents": 436,
+      "rawScore": 0.3242,
+      "floored": false,
+      "observedRate": 0.3247,
+      "respondents": 348,
       "tier": "Priority 1"
     },
     {
@@ -171,8 +212,10 @@
       "age": 8,
       "ageLabel": "55-59",
       "score": 0.3177,
-      "observedRate": 0.3147,
-      "respondents": 4026,
+      "rawScore": 0.3177,
+      "floored": false,
+      "observedRate": 0.3173,
+      "respondents": 3259,
       "tier": "Priority 1"
     },
     {
@@ -181,8 +224,10 @@
       "age": 7,
       "ageLabel": "50-54",
       "score": 0.2897,
-      "observedRate": 0.2919,
-      "respondents": 3080,
+      "rawScore": 0.2897,
+      "floored": false,
+      "observedRate": 0.2895,
+      "respondents": 2501,
       "tier": "Priority 1"
     },
     {
@@ -191,18 +236,10 @@
       "age": 11,
       "ageLabel": "70-74",
       "score": 0.2723,
-      "observedRate": 0.2689,
-      "respondents": 7502,
-      "tier": "Priority 1"
-    },
-    {
-      "genHlth": 4,
-      "genHlthLabel": "Fair",
-      "age": 13,
-      "ageLabel": "80+",
-      "score": 0.2666,
-      "observedRate": 0.2699,
-      "respondents": 3161,
+      "rawScore": 0.2723,
+      "floored": false,
+      "observedRate": 0.2712,
+      "respondents": 5978,
       "tier": "Priority 1"
     },
     {
@@ -211,8 +248,10 @@
       "age": 10,
       "ageLabel": "65-69",
       "score": 0.2616,
-      "observedRate": 0.2625,
-      "respondents": 9786,
+      "rawScore": 0.2616,
+      "floored": false,
+      "observedRate": 0.264,
+      "respondents": 7800,
       "tier": "Priority 2"
     },
     {
@@ -221,8 +260,10 @@
       "age": 6,
       "ageLabel": "45-49",
       "score": 0.258,
-      "observedRate": 0.2485,
-      "respondents": 2125,
+      "rawScore": 0.258,
+      "floored": false,
+      "observedRate": 0.2522,
+      "respondents": 1697,
       "tier": "Priority 2"
     },
     {
@@ -231,8 +272,22 @@
       "age": 12,
       "ageLabel": "75-79",
       "score": 0.2419,
-      "observedRate": 0.2402,
-      "respondents": 5550,
+      "rawScore": 0.2419,
+      "floored": false,
+      "observedRate": 0.2403,
+      "respondents": 4453,
+      "tier": "Priority 2"
+    },
+    {
+      "genHlth": 3,
+      "genHlthLabel": "Good",
+      "age": 13,
+      "ageLabel": "80+",
+      "score": 0.2419,
+      "rawScore": 0.1937,
+      "floored": true,
+      "observedRate": 0.1946,
+      "respondents": 4783,
       "tier": "Priority 2"
     },
     {
@@ -241,8 +296,10 @@
       "age": 9,
       "ageLabel": "60-64",
       "score": 0.2212,
-      "observedRate": 0.2264,
-      "respondents": 9791,
+      "rawScore": 0.2212,
+      "floored": false,
+      "observedRate": 0.2237,
+      "respondents": 7847,
       "tier": "Priority 2"
     },
     {
@@ -251,8 +308,10 @@
       "age": 3,
       "ageLabel": "30-34",
       "score": 0.2004,
-      "observedRate": 0.1845,
-      "respondents": 168,
+      "rawScore": 0.2004,
+      "floored": false,
+      "observedRate": 0.1818,
+      "respondents": 143,
       "tier": "Priority 2"
     },
     {
@@ -261,18 +320,10 @@
       "age": 4,
       "ageLabel": "35-39",
       "score": 0.1983,
-      "observedRate": 0.2203,
-      "respondents": 286,
-      "tier": "Priority 2"
-    },
-    {
-      "genHlth": 3,
-      "genHlthLabel": "Good",
-      "age": 13,
-      "ageLabel": "80+",
-      "score": 0.1937,
-      "observedRate": 0.1948,
-      "respondents": 5985,
+      "rawScore": 0.1983,
+      "floored": false,
+      "observedRate": 0.2017,
+      "respondents": 233,
       "tier": "Priority 2"
     },
     {
@@ -281,8 +332,10 @@
       "age": 5,
       "ageLabel": "40-44",
       "score": 0.1934,
-      "observedRate": 0.2028,
-      "respondents": 1489,
+      "rawScore": 0.1934,
+      "floored": false,
+      "observedRate": 0.2003,
+      "respondents": 1203,
       "tier": "Priority 2"
     },
     {
@@ -291,8 +344,10 @@
       "age": 8,
       "ageLabel": "55-59",
       "score": 0.169,
-      "observedRate": 0.1716,
-      "respondents": 8968,
+      "rawScore": 0.169,
+      "floored": false,
+      "observedRate": 0.1717,
+      "respondents": 7187,
       "tier": "Priority 2"
     },
     {
@@ -301,8 +356,10 @@
       "age": 4,
       "ageLabel": "35-39",
       "score": 0.16,
-      "observedRate": 0.1661,
-      "respondents": 1120,
+      "rawScore": 0.16,
+      "floored": false,
+      "observedRate": 0.1587,
+      "respondents": 895,
       "tier": "Priority 2"
     },
     {
@@ -311,9 +368,23 @@
       "age": 7,
       "ageLabel": "50-54",
       "score": 0.1463,
-      "observedRate": 0.1473,
-      "respondents": 7453,
+      "rawScore": 0.1463,
+      "floored": false,
+      "observedRate": 0.1493,
+      "respondents": 5955,
       "tier": "Priority 2"
+    },
+    {
+      "genHlth": 2,
+      "genHlthLabel": "Very good",
+      "age": 13,
+      "ageLabel": "80+",
+      "score": 0.1352,
+      "rawScore": 0.1209,
+      "floored": true,
+      "observedRate": 0.1206,
+      "respondents": 4103,
+      "tier": "Priority 3"
     },
     {
       "genHlth": 2,
@@ -321,8 +392,10 @@
       "age": 12,
       "ageLabel": "75-79",
       "score": 0.1352,
-      "observedRate": 0.1336,
-      "respondents": 4992,
+      "rawScore": 0.1352,
+      "floored": false,
+      "observedRate": 0.1349,
+      "respondents": 3952,
       "tier": "Priority 3"
     },
     {
@@ -331,8 +404,10 @@
       "age": 11,
       "ageLabel": "70-74",
       "score": 0.1349,
-      "observedRate": 0.1362,
-      "respondents": 7879,
+      "rawScore": 0.1349,
+      "floored": false,
+      "observedRate": 0.1363,
+      "respondents": 6258,
       "tier": "Priority 3"
     },
     {
@@ -341,18 +416,10 @@
       "age": 3,
       "ageLabel": "30-34",
       "score": 0.1243,
-      "observedRate": 0.1239,
-      "respondents": 807,
-      "tier": "Priority 3"
-    },
-    {
-      "genHlth": 2,
-      "genHlthLabel": "Very good",
-      "age": 13,
-      "ageLabel": "80+",
-      "score": 0.1209,
-      "observedRate": 0.1216,
-      "respondents": 5100,
+      "rawScore": 0.1243,
+      "floored": false,
+      "observedRate": 0.1254,
+      "respondents": 646,
       "tier": "Priority 3"
     },
     {
@@ -361,8 +428,10 @@
       "age": 6,
       "ageLabel": "45-49",
       "score": 0.1199,
-      "observedRate": 0.1159,
-      "respondents": 5697,
+      "rawScore": 0.1199,
+      "floored": false,
+      "observedRate": 0.1176,
+      "respondents": 4573,
       "tier": "Priority 3"
     },
     {
@@ -371,8 +440,10 @@
       "age": 1,
       "ageLabel": "18-24",
       "score": 0.1135,
-      "observedRate": 0.098,
-      "respondents": 51,
+      "rawScore": 0.1135,
+      "floored": false,
+      "observedRate": 0.122,
+      "respondents": 41,
       "tier": "Priority 3"
     },
     {
@@ -381,8 +452,10 @@
       "age": 10,
       "ageLabel": "65-69",
       "score": 0.1115,
-      "observedRate": 0.1142,
-      "respondents": 11167,
+      "rawScore": 0.1115,
+      "floored": false,
+      "observedRate": 0.1129,
+      "respondents": 8885,
       "tier": "Priority 3"
     },
     {
@@ -391,8 +464,10 @@
       "age": 5,
       "ageLabel": "40-44",
       "score": 0.0986,
-      "observedRate": 0.0951,
-      "respondents": 4584,
+      "rawScore": 0.0986,
+      "floored": false,
+      "observedRate": 0.0983,
+      "respondents": 3674,
       "tier": "Priority 3"
     },
     {
@@ -401,8 +476,10 @@
       "age": 2,
       "ageLabel": "25-29",
       "score": 0.094,
-      "observedRate": 0.094,
-      "respondents": 500,
+      "rawScore": 0.094,
+      "floored": false,
+      "observedRate": 0.097,
+      "respondents": 402,
       "tier": "Priority 3"
     },
     {
@@ -411,8 +488,10 @@
       "age": 9,
       "ageLabel": "60-64",
       "score": 0.084,
-      "observedRate": 0.0823,
-      "respondents": 11411,
+      "rawScore": 0.084,
+      "floored": false,
+      "observedRate": 0.0837,
+      "respondents": 9114,
       "tier": "Priority 3"
     },
     {
@@ -421,8 +500,10 @@
       "age": 13,
       "ageLabel": "80+",
       "score": 0.0819,
-      "observedRate": 0.0816,
-      "respondents": 1851,
+      "rawScore": 0.0819,
+      "floored": false,
+      "observedRate": 0.0811,
+      "respondents": 1516,
       "tier": "Priority 3"
     },
     {
@@ -431,8 +512,10 @@
       "age": 2,
       "ageLabel": "25-29",
       "score": 0.0795,
-      "observedRate": 0.1446,
-      "respondents": 83,
+      "rawScore": 0.0795,
+      "floored": false,
+      "observedRate": 0.0714,
+      "respondents": 56,
       "tier": "Priority 3"
     },
     {
@@ -441,8 +524,10 @@
       "age": 12,
       "ageLabel": "75-79",
       "score": 0.0657,
-      "observedRate": 0.0681,
-      "respondents": 1983,
+      "rawScore": 0.0657,
+      "floored": false,
+      "observedRate": 0.0651,
+      "respondents": 1598,
       "tier": "Priority 3"
     },
     {
@@ -451,8 +536,10 @@
       "age": 1,
       "ageLabel": "18-24",
       "score": 0.0655,
-      "observedRate": 0.0496,
-      "respondents": 363,
+      "rawScore": 0.0655,
+      "floored": false,
+      "observedRate": 0.059,
+      "respondents": 288,
       "tier": "Priority 3"
     },
     {
@@ -461,8 +548,10 @@
       "age": 8,
       "ageLabel": "55-59",
       "score": 0.0633,
-      "observedRate": 0.0629,
-      "respondents": 10720,
+      "rawScore": 0.0633,
+      "floored": false,
+      "observedRate": 0.0636,
+      "respondents": 8596,
       "tier": "Priority 3"
     },
     {
@@ -471,8 +560,10 @@
       "age": 4,
       "ageLabel": "35-39",
       "score": 0.0589,
-      "observedRate": 0.0622,
-      "respondents": 3844,
+      "rawScore": 0.0589,
+      "floored": false,
+      "observedRate": 0.0582,
+      "respondents": 3127,
       "tier": "Priority 3"
     },
     {
@@ -481,8 +572,10 @@
       "age": 11,
       "ageLabel": "70-74",
       "score": 0.0568,
-      "observedRate": 0.0553,
-      "respondents": 3509,
+      "rawScore": 0.0568,
+      "floored": false,
+      "observedRate": 0.0555,
+      "respondents": 2848,
       "tier": "Priority 3"
     },
     {
@@ -491,8 +584,10 @@
       "age": 7,
       "ageLabel": "50-54",
       "score": 0.0537,
-      "observedRate": 0.0545,
-      "respondents": 9321,
+      "rawScore": 0.0537,
+      "floored": false,
+      "observedRate": 0.0526,
+      "respondents": 7489,
       "tier": "Priority 4"
     },
     {
@@ -501,8 +596,10 @@
       "age": 10,
       "ageLabel": "65-69",
       "score": 0.0451,
-      "observedRate": 0.045,
-      "respondents": 5150,
+      "rawScore": 0.0451,
+      "floored": false,
+      "observedRate": 0.0457,
+      "respondents": 4110,
       "tier": "Priority 4"
     },
     {
@@ -511,8 +608,10 @@
       "age": 6,
       "ageLabel": "45-49",
       "score": 0.0349,
-      "observedRate": 0.0346,
-      "respondents": 7131,
+      "rawScore": 0.0349,
+      "floored": false,
+      "observedRate": 0.0343,
+      "respondents": 5750,
       "tier": "Priority 4"
     },
     {
@@ -521,8 +620,10 @@
       "age": 3,
       "ageLabel": "30-34",
       "score": 0.0327,
-      "observedRate": 0.0358,
-      "respondents": 2992,
+      "rawScore": 0.0327,
+      "floored": false,
+      "observedRate": 0.0357,
+      "respondents": 2408,
       "tier": "Priority 4"
     },
     {
@@ -531,8 +632,10 @@
       "age": 2,
       "ageLabel": "25-29",
       "score": 0.0281,
-      "observedRate": 0.0266,
-      "respondents": 1993,
+      "rawScore": 0.0281,
+      "floored": false,
+      "observedRate": 0.0288,
+      "respondents": 1597,
       "tier": "Priority 4"
     },
     {
@@ -541,8 +644,10 @@
       "age": 9,
       "ageLabel": "60-64",
       "score": 0.0261,
-      "observedRate": 0.0264,
-      "respondents": 5537,
+      "rawScore": 0.0261,
+      "floored": false,
+      "observedRate": 0.0262,
+      "respondents": 4423,
       "tier": "Priority 4"
     },
     {
@@ -551,8 +656,10 @@
       "age": 5,
       "ageLabel": "40-44",
       "score": 0.0249,
-      "observedRate": 0.0243,
-      "respondents": 6057,
+      "rawScore": 0.0249,
+      "floored": false,
+      "observedRate": 0.0241,
+      "respondents": 4860,
       "tier": "Priority 4"
     },
     {
@@ -561,8 +668,10 @@
       "age": 4,
       "ageLabel": "35-39",
       "score": 0.0189,
-      "observedRate": 0.0207,
-      "respondents": 5467,
+      "rawScore": 0.0189,
+      "floored": false,
+      "observedRate": 0.0183,
+      "respondents": 4323,
       "tier": "Priority 4"
     },
     {
@@ -571,8 +680,10 @@
       "age": 8,
       "ageLabel": "55-59",
       "score": 0.0177,
-      "observedRate": 0.0175,
-      "respondents": 5309,
+      "rawScore": 0.0177,
+      "floored": false,
+      "observedRate": 0.0182,
+      "respondents": 4274,
       "tier": "Priority 4"
     },
     {
@@ -581,8 +692,10 @@
       "age": 3,
       "ageLabel": "30-34",
       "score": 0.0167,
-      "observedRate": 0.0154,
-      "respondents": 4468,
+      "rawScore": 0.0167,
+      "floored": false,
+      "observedRate": 0.0157,
+      "respondents": 3509,
       "tier": "Priority 4"
     },
     {
@@ -591,8 +704,10 @@
       "age": 1,
       "ageLabel": "18-24",
       "score": 0.0149,
-      "observedRate": 0.0153,
-      "respondents": 1501,
+      "rawScore": 0.0149,
+      "floored": false,
+      "observedRate": 0.015,
+      "respondents": 1200,
       "tier": "Priority 4"
     },
     {
@@ -601,8 +716,10 @@
       "age": 7,
       "ageLabel": "50-54",
       "score": 0.0143,
-      "observedRate": 0.0147,
-      "respondents": 5025,
+      "rawScore": 0.0143,
+      "floored": false,
+      "observedRate": 0.0145,
+      "respondents": 4001,
       "tier": "Priority 4"
     },
     {
@@ -611,8 +728,10 @@
       "age": 6,
       "ageLabel": "45-49",
       "score": 0.0117,
-      "observedRate": 0.0109,
-      "respondents": 4114,
+      "rawScore": 0.0117,
+      "floored": false,
+      "observedRate": 0.0103,
+      "respondents": 3300,
       "tier": "Priority 4"
     },
     {
@@ -621,8 +740,10 @@
       "age": 1,
       "ageLabel": "18-24",
       "score": 0.0104,
-      "observedRate": 0.0112,
-      "respondents": 2316,
+      "rawScore": 0.0104,
+      "floored": false,
+      "observedRate": 0.0104,
+      "respondents": 1825,
       "tier": "Priority 4"
     },
     {
@@ -631,8 +752,10 @@
       "age": 2,
       "ageLabel": "25-29",
       "score": 0.0082,
-      "observedRate": 0.0075,
-      "respondents": 3055,
+      "rawScore": 0.0082,
+      "floored": false,
+      "observedRate": 0.0077,
+      "respondents": 2469,
       "tier": "Priority 4"
     },
     {
@@ -641,8 +764,10 @@
       "age": 4,
       "ageLabel": "35-39",
       "score": 0.0081,
-      "observedRate": 0.008,
-      "respondents": 3106,
+      "rawScore": 0.0081,
+      "floored": false,
+      "observedRate": 0.0085,
+      "respondents": 2470,
       "tier": "Priority 4"
     },
     {
@@ -651,8 +776,10 @@
       "age": 5,
       "ageLabel": "40-44",
       "score": 0.0063,
-      "observedRate": 0.0075,
-      "respondents": 3591,
+      "rawScore": 0.0063,
+      "floored": false,
+      "observedRate": 0.0063,
+      "respondents": 2859,
       "tier": "Priority 4"
     },
     {
@@ -661,8 +788,10 @@
       "age": 1,
       "ageLabel": "18-24",
       "score": 0.0049,
-      "observedRate": 0.0041,
-      "respondents": 1469,
+      "rawScore": 0.0049,
+      "floored": false,
+      "observedRate": 0.0044,
+      "respondents": 1139,
       "tier": "Priority 4"
     },
     {
@@ -671,8 +800,10 @@
       "age": 3,
       "ageLabel": "30-34",
       "score": 0.0032,
-      "observedRate": 0.0026,
-      "respondents": 2688,
+      "rawScore": 0.0032,
+      "floored": false,
+      "observedRate": 0.0028,
+      "respondents": 2175,
       "tier": "Priority 4"
     },
     {
@@ -681,8 +812,10 @@
       "age": 2,
       "ageLabel": "25-29",
       "score": 0.0023,
-      "observedRate": 0.0025,
-      "respondents": 1967,
+      "rawScore": 0.0023,
+      "floored": false,
+      "observedRate": 0.0019,
+      "respondents": 1549,
       "tier": "Priority 4"
     }
   ]

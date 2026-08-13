@@ -78,8 +78,10 @@ class TestTwoQuestionModelReproduces:
         )
         live = pipeline.predict_proba(grid[QUESTIONS])[:, 1]
 
+        # Compared against rawScore: `score` carries the survivorship floor,
+        # which is a deliberate post-hoc correction the model does not make.
         for cell, score in zip(cells, live, strict=True):
-            assert score == pytest.approx(cell["score"], abs=1e-3), (
+            assert score == pytest.approx(cell["rawScore"], abs=1e-3), (
                 f"cell (GenHlth={cell['genHlth']}, Age={cell['age']}) "
-                f"published {cell['score']}, live model gives {score:.4f}"
+                f"published raw {cell['rawScore']}, live model gives {score:.4f}"
             )

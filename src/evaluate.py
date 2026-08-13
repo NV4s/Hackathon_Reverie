@@ -294,6 +294,59 @@ def plot_permutation_importance(fitted, X_test, y_test, out_path, sample=25000):
     }
 
 
+def queue_sensitivity(fitted, X_test, y_test):
+    """Does the lift survive when the queue is not a random draw from America?
+
+    This is the most serious threat to the headline number. Every figure in the
+    report is computed on a random 20% of a national telephone survey, but the
+    people who actually queue at a free screening event are self-selected: older,
+    poorer, sicker, and less likely to have a regular doctor.
+
+    Lift over random depends on how much the ranked population varies. Compress
+    that variation -- everyone in the queue is 60+, or everyone is uninsured --
+    and a risk model has less to separate. Measuring the shrinkage matters more
+    than asserting it does not happen.
+
+    Each subgroup below is a proxy for a plausible screening-event population,
+    evaluated with the already-fitted conversation-tier model.
+    """
+    features = P.FEATURE_SETS["conversation"]
+    probs = fitted["conversation"]["pipeline"].predict_proba(X_test[features])[:, 1]
+    actual = y_test.to_numpy()
+
+    subgroups = {
+        "whole test set": np.ones(len(X_test), dtype=bool),
+        "could not afford a doctor": (X_test["NoDocbcCost"] == 1).to_numpy(),
+        "no health coverage": (X_test["AnyHealthcare"] == 0).to_numpy(),
+        "aged 50 or over": (X_test["Age"] >= 7).to_numpy(),
+        "household income under $25k": (X_test["Income"] <= 4).to_numpy(),
+        "aged 50+ and under $25k": (
+            (X_test["Age"] >= 7) & (X_test["Income"] <= 4)
+        ).to_numpy(),
+    }
+
+    rows = {}
+    for label, mask in subgroups.items():
+        n = int(mask.sum())
+        cases = int(actual[mask].sum())
+        if n < 200 or cases < 30:
+            continue
+
+        sub_actual, sub_probs = actual[mask], probs[mask]
+        found = stats.yield_at_capacity(sub_probs, sub_actual, 0.20)
+        prevalence = sub_actual.mean()
+
+        rows[label] = {
+            "n": n,
+            "prevalence": round(float(prevalence), 4),
+            "auc": float(roc_auc_score(sub_actual, sub_probs)),
+            "share_of_cases_found_at_20pct": round(found, 4),
+            # Testing 20% at random finds 20% of cases, whatever the prevalence.
+            "lift_vs_random": round(found / 0.20, 3),
+        }
+    return rows
+
+
 def duplicate_leakage_check(df, cv_results):
     """Quantify how much the headline AUCs depend on repeated answer patterns.
 
@@ -417,6 +470,19 @@ def main() -> None:
             f"[{diff['ci_low']:+.4f}, {diff['ci_high']:+.4f}]  {verdict}"
         )
 
+    print("\nQueue sensitivity (does the lift survive a self-selected crowd?):")
+    queue = queue_sensitivity(fitted, X_test, y_test)
+    print(
+        f"  {'subgroup':30s} {'n':>7s} {'prev':>7s} "
+        f"{'AUC':>7s} {'found':>7s} {'lift':>6s}"
+    )
+    for label, row in queue.items():
+        print(
+            f"  {label:30s} {row['n']:7,d} {row['prevalence']:7.1%} "
+            f"{row['auc']:7.4f} {row['share_of_cases_found_at_20pct']:7.1%} "
+            f"{row['lift_vs_random']:6.2f}x"
+        )
+
     print("\nDuplicate-row robustness check:")
     dedup = duplicate_leakage_check(df, cv_results)
     for tier_name in P.FEATURE_SETS:
@@ -482,6 +548,7 @@ def main() -> None:
         "uncertainty": uncertainty,
         "paired_comparisons": comparisons,
         "duplicate_robustness": dedup,
+        "queue_sensitivity": queue,
         "permutation_importance_conversation": importance,
     }
     path = RESULTS_DIR / "test_results.json"

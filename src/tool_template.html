@@ -1,3 +1,6 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Rank a screening queue for diabetes testing using two spoken questions and no clinical equipment.">
 <title>Two-Question Diabetes Triage</title>
 <style>
   /* ---- Tokens: light is the base, both themes defined at token level ---- */
@@ -270,6 +273,16 @@
   }
   .stat small { display: block; font-family: system-ui, sans-serif; font-size: .74rem; color: var(--ink-faint); font-weight: 400; }
 
+  .floor-note {
+    margin: 0;
+    padding: .7rem .9rem;
+    border-left: 3px solid var(--p2);
+    background: var(--p2-wash);
+    font-size: .85rem;
+    color: var(--ink-soft);
+    border-radius: 0 3px 3px 0;
+  }
+
   /* ---- Matrix ---- */
   .matrix-scroll { overflow-x: auto; padding: 1.25rem; }
 
@@ -343,6 +356,36 @@
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
+
+  /* ---- Print: the card the report actually recommends deploying ----
+     On paper the interactive half is dead weight. Printing gives you the
+     65-cell matrix and the caution, full width, in ink-light colours. */
+  @media print {
+    :root {
+      --ground: #fff; --panel: #fff; --panel-sunk: #fff;
+      --ink: #000; --ink-soft: #333; --ink-faint: #555;
+      --rule: #999; --rule-strong: #666;
+      --p1-wash: #fff; --p2-wash: #fff; --p3-wash: #fff; --p4-wash: #fff;
+      --shadow: none;
+    }
+
+    .qblock, .result, .panel-note, footer, .notes { display: none; }
+
+    .wrap { max-width: none; padding: 0; gap: 1rem; }
+    .panel { border: 1px solid var(--rule); box-shadow: none; break-inside: avoid; }
+    .matrix-scroll { overflow: visible; padding: .5rem; }
+    table { min-width: 0; font-size: 8pt; }
+
+    h1 { font-size: 16pt; }
+    .standfirst { font-size: 9pt; }
+
+    /* Tier stays legible without background fills. */
+    td[data-tier="Priority 1"] { font-weight: 700; border-width: 2px; }
+    td[data-tier="Priority 2"] { font-weight: 600; }
+    td[data-tier="Priority 4"] { color: #777; }
+
+    .caution { border: 1px solid #000; break-inside: avoid; }
+  }
 </style>
 
 <div class="wrap">
@@ -398,7 +441,7 @@
   <section class="panel" aria-labelledby="matrix-title">
     <div class="panel-head">
       <h2 class="panel-title" id="matrix-title">The whole instrument</h2>
-      <p class="panel-note">65 cells &mdash; every answer this tool can receive</p>
+      <p class="panel-note">65 cells &mdash; print this page for the paper version</p>
     </div>
     <div class="matrix-scroll">
       <table id="matrix">
@@ -599,6 +642,13 @@
     const copy = TIER_COPY[cell.tier];
     const lift = cell.observedRate / DATA.population_prevalence;
 
+    const flooredNote = cell.floored
+      ? `<p class="floor-note">Adjusted upward from ${pct(cell.rawScore)}. Survey
+         data shows lower diabetes rates past 80, but that reflects who lives long
+         enough to answer a phone survey &mdash; not lower risk. This person is
+         scored as though they were in the 75-79 band.</p>`
+      : "";
+
     result.innerHTML = `
       <div class="verdict">
         <div class="badge" data-tier="${cell.tier}">${cell.tier}</div>
@@ -624,6 +674,7 @@
           <small>population rate is ${pct(DATA.population_prevalence)}</small>
         </div>
       </dl>
+      ${flooredNote}
     `;
   }
 

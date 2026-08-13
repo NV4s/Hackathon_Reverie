@@ -102,7 +102,7 @@ identical metrics.
 pip install pytest ruff mypy
 ruff check src/ tests/     # lint (line length and rule set match scikit-learn's)
 mypy                       # type check
-pytest                     # 89 tests, ~9 seconds
+pytest                     # 114 tests, ~9 seconds
 ```
 
 The suite is not decorative. It was validated by mutation testing — deliberately
@@ -131,7 +131,7 @@ src/export_tool.py      Export the 2-question model as a 65-cell lookup table
 src/build_tool.py       Inject that table into the tool
 src/tool_template.html  Source for the screening tool
 
-tests/                  89 tests, validated by mutation testing
+tests/                  114 tests, validated by mutation testing
 notebooks/eda.ipynb     Exploratory analysis, with outputs
 reports/report.md       Full write-up: method, results, limitations
 results/*.json          Every number cited anywhere, machine-readable
