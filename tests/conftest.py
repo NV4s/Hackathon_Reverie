@@ -1,0 +1,47 @@
+"""Shared pytest fixtures and import path setup.
+
+The modules in src/ are scripts run as `python src/train.py`, which puts src/
+on sys.path automatically. Tests import them from outside that directory, so
+the path is set up here instead -- one place rather than a bootstrap line
+repeated in every module.
+"""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "slow: touches the real dataset")
+
+
+@pytest.fixture(scope="session")
+def dataset():
+    """The real dataset, or a skip if it has not been downloaded."""
+    import preprocess as P
+
+    if not P.DATA_PATH.exists():
+        pytest.skip(f"{P.DATA_PATH} missing -- run `python src/fetch_data.py`")
+    return P.load_raw()
+
+
+@pytest.fixture(scope="session")
+def results():
+    """The generated results files, or a skip if the pipeline has not been run."""
+    import json
+
+    paths = {
+        name: ROOT / "results" / f"{name}.json"
+        for name in ("cv_results", "test_results", "parsimony_results", "lookup_table")
+    }
+    missing = [p.name for p in paths.values() if not p.exists()]
+    if missing:
+        pytest.skip(f"missing {missing} -- run the pipeline first")
+    return {name: json.loads(path.read_text()) for name, path in paths.items()}

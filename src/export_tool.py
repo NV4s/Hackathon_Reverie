@@ -20,16 +20,13 @@ Usage:
 """
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import preprocess as P  # noqa: E402
-import parsimony  # noqa: E402
+import parsimony
+import preprocess as P
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
@@ -46,7 +43,7 @@ def main() -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
 
     df = P.load_raw()
-    X_train, X_test, y_train, y_test = P.get_split(df)
+    X_train, _, y_train, _ = P.get_split(df)
 
     print(f"Fitting the two-question model on {len(X_train):,} training rows")
     pipeline = P.make_pipeline(QUESTIONS, parsimony.estimator())

@@ -16,7 +16,6 @@ Usage:
 """
 
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -24,15 +23,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from sklearn.ensemble import HistGradientBoostingClassifier  # noqa: E402
-from sklearn.model_selection import StratifiedKFold, cross_val_score  # noqa: E402
-from sklearn.metrics import roc_auc_score  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import preprocess as P  # noqa: E402
+import preprocess as P
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
@@ -44,23 +41,35 @@ CV_FOLDS = 3  # fewer folds than train.py: this runs hundreds of fits
 # Plain-English question wording, so the output reads as an instrument rather
 # than a list of column names.
 QUESTION_TEXT = {
-    "GenHlth": "Would you say your health in general is excellent, very good, good, fair, or poor?",
+    "GenHlth": (
+        "Would you say your health in general is excellent, very good, good, "
+        "fair, or poor?"
+    ),
     "Age": "Which age band are you in?",
     "DiffWalk": "Do you have serious difficulty walking or climbing stairs?",
-    "HeartDiseaseorAttack": "Have you ever been told you had coronary heart disease or a heart attack?",
-    "HvyAlcoholConsump": "Are you a heavy drinker (>14 drinks/week for men, >7 for women)?",
+    "HeartDiseaseorAttack": (
+        "Have you ever been told you had coronary heart disease or a heart attack?"
+    ),
+    "HvyAlcoholConsump": (
+        "Are you a heavy drinker (>14 drinks/week for men, >7 for women)?"
+    ),
     "Sex": "What is your sex?",
     "Income": "Which income band is your household in?",
     "PhysHlth": "In the past 30 days, how many days was your physical health not good?",
     "MentHlth": "In the past 30 days, how many days was your mental health not good?",
     "Education": "What is the highest grade or year of school you completed?",
     "Smoker": "Have you smoked at least 100 cigarettes in your life?",
-    "PhysActivity": "Have you done physical activity in the past 30 days outside of work?",
+    "PhysActivity": (
+        "Have you done physical activity in the past 30 days outside of work?"
+    ),
     "Fruits": "Do you eat fruit one or more times per day?",
     "Veggies": "Do you eat vegetables one or more times per day?",
     "Stroke": "Have you ever been told you had a stroke?",
     "AnyHealthcare": "Do you have any kind of health care coverage?",
-    "NoDocbcCost": "In the past 12 months, was there a time you needed a doctor but could not afford one?",
+    "NoDocbcCost": (
+        "In the past 12 months, was there a time you needed a doctor but could "
+        "not afford one?"
+    ),
 }
 
 plt.rcParams.update({"figure.dpi": 150, "font.size": 9, "savefig.bbox": "tight"})
@@ -84,7 +93,7 @@ def greedy_forward_selection(X_train, y_train, pool, max_questions):
         best_feature, best_score = None, -np.inf
 
         for candidate in remaining:
-            trial = selected + [candidate]
+            trial = [*selected, candidate]
             score = cross_val_score(
                 P.make_pipeline(trial, estimator()),
                 X_train[trial],
@@ -167,7 +176,8 @@ def main() -> None:
     df = P.load_raw()
     X_train, X_test, y_train, y_test = P.get_split(df)
 
-    print(f"Greedy forward selection over {len(P.FEATURE_SETS['conversation'])} questions")
+    n_pool = len(P.FEATURE_SETS["conversation"])
+    print(f"Greedy forward selection over {n_pool} questions")
     print(f"(selection by {CV_FOLDS}-fold CV on the training split only)\n")
 
     start = time.perf_counter()

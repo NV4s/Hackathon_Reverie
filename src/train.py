@@ -15,18 +15,16 @@ Usage:
 """
 
 import json
-import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import preprocess as P  # noqa: E402
+import preprocess as P
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 CV_FOLDS = 5
@@ -70,12 +68,12 @@ def main() -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
 
     df = P.load_raw()
-    X_train, X_test, y_train, y_test = P.get_split(df)
+    X_train, X_test, y_train, _ = P.get_split(df)
     print(f"Train: {len(X_train):,} rows   Test: {len(X_test):,} rows")
     print(f"Diabetes prevalence in training data: {y_train.mean():.2%}\n")
 
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=P.RANDOM_STATE)
-    results = {}
+    results: dict[str, dict[str, Any]] = {}
 
     for tier_name, features in P.FEATURE_SETS.items():
         print(f"[{tier_name}] {len(features)} features")

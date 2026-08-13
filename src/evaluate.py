@@ -15,28 +15,25 @@ Usage:
 """
 
 import json
-import sys
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-from sklearn.base import clone  # noqa: E402
-from sklearn.calibration import calibration_curve  # noqa: E402
-from sklearn.inspection import permutation_importance  # noqa: E402
-from sklearn.metrics import (  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+from sklearn.base import clone
+from sklearn.calibration import calibration_curve
+from sklearn.inspection import permutation_importance
+from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
     roc_auc_score,
 )
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import preprocess as P  # noqa: E402
-import train as T  # noqa: E402
+import preprocess as P
+import train as T
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
@@ -98,7 +95,7 @@ def screening_yield(probs, actual, capacities=CAPACITIES):
 
     rows = []
     for capacity in capacities:
-        n_tested = int(round(capacity * len(actual)))
+        n_tested = round(capacity * len(actual))
         found = int(ranked[:n_tested].sum())
         expected_random = prevalence * n_tested
         rows.append(
@@ -127,7 +124,7 @@ def plot_equipment_gain(test_scores, out_path):
         color=[TIER_COLORS[t] for t in tiers],
         width=0.6,
     )
-    for i, (bar, score) in enumerate(zip(bars, scores)):
+    for i, (bar, score) in enumerate(zip(bars, scores, strict=True)):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
             score + 0.008,
@@ -173,7 +170,7 @@ def plot_screening_yield(fitted, X_test, y_test, out_path):
         probs = fitted[tier_name]["pipeline"].predict_proba(X_test[features])[:, 1]
         ranked = actual[np.argsort(probs)[::-1]]
         cumulative = np.cumsum(ranked)
-        found = [cumulative[int(round(g * len(actual))) - 1] / total_cases for g in grid]
+        found = [cumulative[round(g * len(actual)) - 1] / total_cases for g in grid]
         ax.plot(
             grid * 100,
             np.array(found) * 100,
@@ -182,7 +179,9 @@ def plot_screening_yield(fitted, X_test, y_test, out_path):
             lw=2,
         )
 
-    ax.plot(grid * 100, grid * 100, ls="--", lw=1.2, color="#999", label="Random (no model)")
+    ax.plot(
+        grid * 100, grid * 100, ls="--", lw=1.2, color="#999", label="Random (no model)"
+    )
 
     # Mark the 20%-capacity operating point discussed in the report.
     ax.axvline(20, ls=":", lw=1, color="#555")
@@ -220,7 +219,9 @@ def plot_calibration(fitted, X_test, y_test, out_path):
     briers = {}
     for tier_name, features in P.FEATURE_SETS.items():
         probs = fitted[tier_name]["pipeline"].predict_proba(X_test[features])[:, 1]
-        true_frac, pred_frac = calibration_curve(y_test, probs, n_bins=12, strategy="quantile")
+        true_frac, pred_frac = calibration_curve(
+            y_test, probs, n_bins=12, strategy="quantile"
+        )
         ax.plot(
             pred_frac,
             true_frac,
@@ -344,7 +345,13 @@ def main() -> None:
     importance = plot_permutation_importance(
         fitted, X_test, y_test, FIGURES_DIR / "permutation_importance.png"
     )
-    for name in ["equipment_gain", "screening_yield", "calibration", "permutation_importance"]:
+    figure_names = [
+        "equipment_gain",
+        "screening_yield",
+        "calibration",
+        "permutation_importance",
+    ]
+    for name in figure_names:
         print(f"  figures/{name}.png")
 
     print("\nBrier scores (lower is better):")
@@ -352,17 +359,24 @@ def main() -> None:
         print(f"  {tier_name:14s} {score:.4f}")
 
     output = {
-        "note": "Test set scored once. Model choice came from CV on the training split only.",
+        "note": (
+            "Test set scored once. "
+            "Model choice came from CV on the training split only."
+        ),
         "random_state": P.RANDOM_STATE,
         "n_test": len(X_test),
         "test_prevalence": float(y_test.mean()),
         "test_scores": test_scores,
         "equipment_gain": {
             "scale_over_conversation": round(
-                test_scores["plus_scale"]["roc_auc"] - test_scores["conversation"]["roc_auc"], 4
+                test_scores["plus_scale"]["roc_auc"]
+                - test_scores["conversation"]["roc_auc"],
+                4,
             ),
             "clinical_over_scale": round(
-                test_scores["plus_clinical"]["roc_auc"] - test_scores["plus_scale"]["roc_auc"], 4
+                test_scores["plus_clinical"]["roc_auc"]
+                - test_scores["plus_scale"]["roc_auc"],
+                4,
             ),
             "conversation_share_of_full_auc": round(
                 (test_scores["conversation"]["roc_auc"] - 0.5)

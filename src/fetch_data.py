@@ -37,23 +37,32 @@ EXPECTED_COLS = 23  # ID + target + 21 features
 
 
 def download(attempts: int = 4) -> bytes:
-    """Fetch the CSV, retrying on transient network failures."""
+    """Fetch the CSV, retrying on transient network failures.
+
+    Returns on the first success and re-raises once attempts are exhausted, so
+    there is no path that reaches the caller without either bytes or an
+    exception.
+    """
+    if attempts < 1:
+        raise ValueError(f"attempts must be at least 1, got {attempts}")
+
     print(f"Downloading {URL}")
-    payload = None
     for attempt in range(1, attempts + 1):
         try:
             with urllib.request.urlopen(URL, timeout=180) as response:
-                payload = response.read()
-            break
+                payload: bytes = response.read()
         except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
             if attempt == attempts:
                 raise
             delay = 2**attempt
             print(f"  attempt {attempt} failed ({exc}); retrying in {delay}s")
             time.sleep(delay)
+            continue
 
-    print(f"  received {len(payload):,} bytes")
-    return payload
+        print(f"  received {len(payload):,} bytes")
+        return payload
+
+    raise AssertionError("unreachable: the loop above either returns or raises")
 
 
 def verify(raw: bytes) -> None:

@@ -92,6 +92,26 @@ jupyter notebook notebooks/eda.ipynb
 All randomness is seeded (`random_state=42`); two consecutive runs produce
 identical metrics.
 
+## Checks
+
+```bash
+pip install pytest ruff mypy
+ruff check src/ tests/     # lint (line length and rule set match scikit-learn's)
+mypy                       # type check
+pytest                     # 53 tests, ~5 seconds
+```
+
+The suite is not decorative. It was validated by mutation testing — deliberately
+breaking the code in 13 ways and confirming a test caught each one, including:
+tier nesting broken, a feature left untyped so `ColumnTransformer` silently drops
+it, the risk ranking reversed, an off-by-one in cases-found, the random seed
+changed, and the download's final failure swallowed. All 13 were caught.
+
+`tests/test_published_numbers.py` is the important one: it rebuilds every
+statistic quoted in `reports/report.md` and `README.md` from `results/*.json` and
+fails if the text and the data disagree. A stale number in the write-up is worse
+than a crash, so it is a test.
+
 ## What is in here
 
 ```
@@ -104,6 +124,7 @@ src/export_tool.py      Export the 2-question model as a 65-cell lookup table
 src/build_tool.py       Inject that table into the tool
 src/tool_template.html  Source for the screening tool
 
+tests/                  53 tests, validated by mutation testing
 notebooks/eda.ipynb     Exploratory analysis, with outputs
 reports/report.md       Full write-up: method, results, limitations
 results/*.json          Every number cited anywhere, machine-readable
