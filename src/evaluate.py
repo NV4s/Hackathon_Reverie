@@ -31,8 +31,10 @@ from sklearn.metrics import (
     brier_score_loss,
     roc_auc_score,
 )
+from sklearn.model_selection import train_test_split
 
 import preprocess as P
+import stats
 import train as T
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -292,6 +294,52 @@ def plot_permutation_importance(fitted, X_test, y_test, out_path, sample=25000):
     }
 
 
+def duplicate_leakage_check(df, cv_results):
+    """Quantify how much the headline AUCs depend on repeated answer patterns.
+
+    Every feature here is a coarse category, so 24,206 rows (9.5%) share their
+    complete answer pattern with another respondent. A random split lets some
+    of those patterns appear in both train and test, and a model can memorise
+    a pattern rather than generalise from it.
+
+    Whether that counts as leakage is genuinely arguable: new people really do
+    turn up with previously-seen answer patterns, and for the two-question model
+    all 65 patterns are in training by construction. But the argument should be
+    settled with a number rather than an opinion, so this refits on a split
+    where no answer pattern straddles the boundary and reports the difference.
+
+    A large drop would mean the reported figures are inflated by memorisation.
+    """
+    unique = df.drop_duplicates().reset_index(drop=True)
+    X = unique.drop(columns=[P.TARGET])
+    y = unique[P.TARGET]
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=P.TEST_SIZE, random_state=P.RANDOM_STATE, stratify=y
+    )
+
+    estimators = T.build_estimators()
+    tiers = {}
+    for tier_name, features in P.FEATURE_SETS.items():
+        best_name = cv_results["feature_sets"][tier_name]["best_model"]
+        pipeline = P.make_pipeline(features, clone(estimators[best_name]))
+        pipeline.fit(X_train[features], y_train)
+        dedup_auc = roc_auc_score(
+            y_test, pipeline.predict_proba(X_test[features])[:, 1]
+        )
+        tiers[tier_name] = {
+            "standard_auc": None,  # filled in by the caller's test_scores
+            "dedup_auc": float(dedup_auc),
+        }
+
+    return {
+        "duplicate_rows": int(len(df) - len(unique)),
+        "duplicate_share": float((len(df) - len(unique)) / len(df)),
+        "n_unique_rows": len(unique),
+        "tiers": tiers,
+    }
+
+
 def main() -> None:
     FIGURES_DIR.mkdir(exist_ok=True)
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -305,8 +353,10 @@ def main() -> None:
 
     print("\nHeld-out test performance:")
     test_scores = {}
+    tier_probs = {}
     for tier_name, features in P.FEATURE_SETS.items():
         probs = fitted[tier_name]["pipeline"].predict_proba(X_test[features])[:, 1]
+        tier_probs[tier_name] = probs
         test_scores[tier_name] = {
             "model": fitted[tier_name]["name"],
             "n_features": len(features),
@@ -337,6 +387,50 @@ def main() -> None:
         f"{at20['share_of_all_cases_found']:.1%} of cases "
         f"({at20['lift_vs_random']}x random)."
     )
+
+    print("\nUncertainty (1,000-sample bootstrap over test rows):")
+    actual = y_test.to_numpy()
+    uncertainty = {}
+    for tier_name in P.FEATURE_SETS:
+        auc = stats.auc_ci(actual, tier_probs[tier_name])
+        yield_at = stats.yield_ci(tier_probs[tier_name], actual, 0.20)
+        uncertainty[tier_name] = {"auc": auc, "yield_at_20pct": yield_at}
+        print(
+            f"  {tier_name:14s} AUC {auc['auc']:.4f} "
+            f"[{auc['ci_low']:.4f}, {auc['ci_high']:.4f}]   "
+            f"yield@20% {yield_at['yield']:.3f} "
+            f"[{yield_at['ci_low']:.3f}, {yield_at['ci_high']:.3f}]"
+        )
+
+    print("\nPaired differences (same resampled people scored by both models):")
+    comparisons = {}
+    for higher, lower in [
+        ("plus_scale", "conversation"),
+        ("plus_clinical", "plus_scale"),
+        ("plus_clinical", "conversation"),
+    ]:
+        diff = stats.auc_difference_ci(actual, tier_probs[higher], tier_probs[lower])
+        comparisons[f"{higher}_minus_{lower}"] = diff
+        verdict = "real" if diff["excludes_zero"] else "NOT ESTABLISHED"
+        print(
+            f"  {higher} - {lower}: {diff['difference']:+.4f} "
+            f"[{diff['ci_low']:+.4f}, {diff['ci_high']:+.4f}]  {verdict}"
+        )
+
+    print("\nDuplicate-row robustness check:")
+    dedup = duplicate_leakage_check(df, cv_results)
+    for tier_name in P.FEATURE_SETS:
+        dedup["tiers"][tier_name]["standard_auc"] = test_scores[tier_name]["roc_auc"]
+    print(
+        f"  {dedup['duplicate_rows']:,} duplicate answer patterns "
+        f"({dedup['duplicate_share']:.1%} of rows) can straddle the split."
+    )
+    for tier_name, scores in dedup["tiers"].items():
+        print(
+            f"  {tier_name:14s} standard {scores['standard_auc']:.4f}  "
+            f"deduplicated {scores['dedup_auc']:.4f}  "
+            f"({scores['dedup_auc'] - scores['standard_auc']:+.4f})"
+        )
 
     print("\nBuilding figures...")
     plot_equipment_gain(test_scores, FIGURES_DIR / "equipment_gain.png")
@@ -385,6 +479,9 @@ def main() -> None:
             ),
         },
         "brier_scores": briers,
+        "uncertainty": uncertainty,
+        "paired_comparisons": comparisons,
+        "duplicate_robustness": dedup,
         "permutation_importance_conversation": importance,
     }
     path = RESULTS_DIR / "test_results.json"

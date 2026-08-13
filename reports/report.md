@@ -19,12 +19,19 @@ questions at a folding table.
 
 The answer is that it can be made surprisingly well:
 
-| Finding | Number |
-|---|---|
-| Cases found by testing the top-ranked 20% of attendees, no equipment | **49.8% of all cases** |
-| How much better that is than testing 20% at random | **2.49x** |
-| Ranking skill retained using only a conversation, vs a full clinical workup | **88%** |
-| Ranking skill retained using only **two** questions | **83%** |
+| Finding | Number | 95% CI |
+|---|---|---|
+| Cases found by testing the top-ranked 20% of attendees, no equipment | **49.8%** | 48.7-50.8% |
+| How much better that is than testing 20% at random | **2.49x** | — |
+| Cases found by a **two-question** form at the same capacity | **47.1%** | 46.0-48.1% |
+| Two questions as a share of the full clinical workup's case-finding | **83%** | — |
+
+That last figure is worth stating precisely, because there are two defensible
+ways to compute it and they are usually not the same number. Measured by cases
+actually found at 20% capacity it is 83.0% (47.1 / 56.7). Measured by ranking
+skill above chance it is 83.1%. The two agree here, which is the reason the
+claim is made at all — a ratio of ROC-AUCs alone would have been the flattering
+metric, and it is not being relied on.
 
 The practical recommendation is a two-question triage that costs nothing, runs
 on paper, and finds roughly two and a half times as many cases per test kit as
@@ -147,11 +154,19 @@ The question becomes: *what does each piece of equipment actually buy you?*
 - **Models:** logistic regression, random forest, and histogram gradient
   boosting, each fitted at all three tiers (9 combinations).
 - **Class imbalance:** at 13.9% prevalence, the linear and forest models use
-  balanced class weights. Class weighting was chosen over resampling because
-  it leaves the data untouched and keeps the probability ranking
-  interpretable, which the screening tool depends on.
-  `HistGradientBoostingClassifier` has no `class_weight` parameter, so it is
-  fitted unweighted — reported as-is rather than quietly patched.
+  balanced class weights; `HistGradientBoostingClassifier` has no
+  `class_weight` parameter and is fitted unweighted.
+
+  This asymmetry is a known weakness of the comparison and is stated rather
+  than hidden. Two things about it. First, the earlier claim that HGB
+  therefore *cannot* be weighted was wrong — it accepts `sample_weight` at
+  `fit` time, so the handicap was avoidable. Second, and more importantly,
+  class weighting should not help a ranking metric much either way: ROC-AUC is
+  invariant to a monotone rescaling of scores, and reweighting mainly moves the
+  decision threshold. The practical consequence is that the *margin* between
+  HGB and logistic regression (0.7908 vs 0.7819 CV) is not a clean estimate,
+  even though the winner is unlikely to change. Nothing in the recommendation
+  depends on that margin.
 - **Selection metric: ROC-AUC**, chosen deliberately. The deliverable is a
   *ranking* — a site works down a risk-sorted list until the kits run out — so
   what matters is whether higher-risk people sort above lower-risk people, not
@@ -173,13 +188,26 @@ paper.
 
 Held-out test set, 50,736 people:
 
-| Tier | Features | ROC-AUC | PR-AUC | Brier |
-|---|---|---|---|---|
-| Conversation only | 17 | 0.7881 | 0.3544 | 0.1038 |
-| + scale | 18 | 0.8103 | 0.3954 | 0.1002 |
-| + clinical | 21 | **0.8270** | **0.4242** | **0.0974** |
+| Tier | Features | ROC-AUC | 95% CI | PR-AUC | Brier |
+|---|---|---|---|---|---|
+| Conversation only | 17 | 0.7881 | 0.7830-0.7934 | 0.3544 | 0.1038 |
+| + scale | 18 | 0.8103 | 0.8055-0.8155 | 0.3954 | 0.1002 |
+| + clinical | 21 | **0.8270** | 0.8221-0.8318 | **0.4242** | **0.0974** |
 
 ![Equipment gain](../figures/equipment_gain.png)
+
+Intervals are 1,000-sample bootstraps over test rows. Because the tiers are
+scored on the same people, the differences between them can be resampled in
+pairs, which is far more informative than comparing overlapping intervals:
+
+| Comparison | Difference | 95% CI | Established? |
+|---|---|---|---|
+| + scale − conversation | +0.0222 | +0.0196 to +0.0247 | yes |
+| + clinical − + scale | +0.0167 | +0.0145 to +0.0187 | yes |
+| + clinical − conversation | +0.0389 | +0.0356 to +0.0419 | yes |
+
+All three intervals exclude zero, so the ordering of the tiers is real and the
+equipment recommendation in Section 6 rests on differences the data supports.
 
 Measured against the 0.5 floor of random ranking, the conversation-only model
 retains **88%** of the full clinical model's ranking skill. A $30 scale closes
@@ -206,6 +234,11 @@ workup would** (49.8 vs 56.7). Roughly 1 in 3 kits spent under the
 conversation-only ranking returns a positive result, against 1 in 7 under
 random allocation.
 
+Note that this 88% and the 88% in the previous section are different
+quantities that happen to coincide: this one is a ratio of cases found, the
+earlier one a ratio of ranking skill above chance. Both are reported because
+neither alone would be persuasive.
+
 ### Which questions carry the model
 
 ![Permutation importance](../figures/permutation_importance.png)
@@ -223,26 +256,70 @@ question helps most.
 **Methodology note:** question selection used 3-fold cross-validated ROC-AUC on
 the **training split only**. Running the greedy search against the test set
 would let the selection procedure peek at held-out data and overstate how well
-the short form generalises. Each resulting short form was then scored once on
-the test set.
+the short form generalises. Each short form was then refitted with the same
+estimator configuration `train.py` uses and scored once on the test set — the
+lighter model used during the search decides only the *order* questions are
+added, never a reported number. Without that, the short-form AUCs and the
+clinical AUC they are divided by would come from different models, and the
+ratio would silently conflate "fewer questions" with "different
+hyperparameters".
 
 ![Parsimony](../figures/parsimony.png)
 
-| Questions | Added | Test ROC-AUC | Share of clinical skill |
-|---|---|---|---|
-| 1 | Self-rated general health | 0.7293 | 70.1% |
-| 2 | + Age band | **0.7716** | **83.1%** |
-| 3 | + Heart disease history | 0.7754 | 84.2% |
-| 4 | + Difficulty walking | 0.7786 | 85.2% |
+| Questions | Added | Test ROC-AUC | 95% CI | Cases found at 20% capacity |
+|---|---|---|---|---|
+| 1 | Self-rated general health | 0.7293 | 0.7235-0.7353 | 44.4% |
+| 2 | + Age band | **0.7716** | 0.7663-0.7770 | **47.1%** |
+| 3 | + Heart disease history | 0.7754 | 0.7703-0.7809 | 47.5% |
+| 4 | + Difficulty walking | 0.7785 | 0.7731-0.7835 | 48.4% |
+| 5 | + Heavy alcohol use | 0.7808 | 0.7755-0.7861 | 48.6% |
+| 8 | + Smoking | 0.7855 | 0.7805-0.7908 | 49.6% |
 
-**Two questions reach 83% of the ranking skill of a full 21-feature clinical
-model.** Those questions are:
+The second question is where almost everything happens. Adding age is worth
+**+0.0423** AUC; every question after it buys between +0.0002 and +0.0038,
+each comfortably inside the ±0.005 width of its own interval.
+
+**Two questions reach 83% of a full 21-feature clinical workup**, by both
+measures — 83.1% of ranking skill above chance, and 83.0% of the cases the
+clinical model finds at the same testing capacity. Those questions are:
 
 1. *"Would you say that in general your health is excellent, very good, good, fair, or poor?"*
 2. *"Which age band are you in?"*
 
 The first alone separates the population 15-fold — prevalence runs from 2.5%
 among people answering *excellent* to 37.9% among those answering *poor*.
+
+**Why two, and not the number the rule picks.** A stopping rule was declared
+before scoring: take the shortest questionnaire whose cross-validated AUC comes
+within 0.005 of the best observed. Applied to the training-split curve, that
+rule selects **five** questions, not two.
+
+Two is therefore a deployment judgment, not a statistical one, and it is
+reported as such. The case for it is that questions three through five buy
+about +0.009 AUC and 1.5 percentage points of case-finding between them, while
+roughly tripling the length of the form a volunteer administers to every person
+in a queue. A site that can afford five questions should ask five; the argument
+of this report is that a site that can afford only two is not thereby excluded
+from doing something useful.
+
+### Does the result depend on repeated answer patterns?
+
+Section 2 keeps 24,206 duplicate answer patterns on the grounds that they are
+real respondents. A fair objection is that a random split lets the same pattern
+land in both train and test, so a model could memorise rather than generalise.
+
+Refitting on a split where no answer pattern straddles the boundary:
+
+| Tier | Standard split | Deduplicated split | Difference |
+|---|---|---|---|
+| Conversation only | 0.7881 | 0.7775 | −0.0106 |
+| + scale | 0.8103 | 0.8030 | −0.0073 |
+| + clinical | 0.8270 | 0.8189 | −0.0081 |
+
+There is mild optimism — about one AUC point — so the headline figures should
+be read as very slightly favourable. The tier ordering and the size of the gaps
+between tiers both survive (+0.0255 and +0.0159 deduplicated, against +0.0222
+and +0.0167), so the equipment conclusion does not depend on the duplicates.
 
 ### Calibration
 
@@ -278,6 +355,19 @@ programme acting on it needs to know them:
 4. **The target is diagnosed diabetes.** As described in Section 2, this
    probably biases the model against the hardest-to-reach population.
 
+5. **The order of questions three to eight is not a finding.** Greedy selection
+   picks whichever candidate scores highest, and after the second question the
+   candidates are separated by less than the noise in a 3-fold cross-validation.
+   Under a different seed that order would very likely change. Only the first
+   two positions are stable enough to describe as a result.
+
+6. **The decision to look for a short form came from a held-out statistic.**
+   Permutation importance was computed on the test set, and its lopsidedness is
+   what prompted the parsimony analysis. The search itself is train-only and
+   the reported numbers are honest, but the *choice to run it* was informed by
+   held-out data. A stricter design would have computed that importance on a
+   validation fold carved out of training.
+
 There is also a fairness consideration in using income and education as
 predictors. They carry real signal, but a system that routes scarce resources
 using socioeconomic variables deserves scrutiny. The two-question short form
@@ -291,12 +381,19 @@ A two-tier protocol, deployable on paper:
 
 **Tier 1 — the two-question triage (default).** Ask self-rated health and age
 band. Score with the published lookup table. Test in descending score order.
-Costs nothing, requires no device, works during a power cut, and captures ~83%
-of achievable ranking skill.
+Costs nothing, requires no device, works during a power cut, and finds 83% of
+the cases a full clinical workup would find at the same capacity.
+
+**Tier 1b — five questions if the queue allows.** The pre-declared stopping
+rule prefers five (adding heart-disease history, difficulty walking, and heavy
+alcohol use), worth about +0.009 AUC over two. Worth asking when there is time;
+not worth abandoning the protocol over when there is not.
 
 **Tier 2 — add a scale if one is available.** BMI is the single highest-value
 piece of equipment at roughly $30, worth more than the blood pressure cuff and
-the cholesterol history combined (+0.0222 ROC-AUC against +0.0167).
+the cholesterol history combined (+0.0222 ROC-AUC, 95% CI +0.0196 to +0.0247,
+against +0.0167, CI +0.0145 to +0.0187). Both intervals exclude zero, so this
+ranking is established rather than asserted.
 
 **What not to buy.** The full clinical tier adds 0.0167 ROC-AUC over the scale
 tier and requires both a BP cuff and the attendee knowing their cholesterol

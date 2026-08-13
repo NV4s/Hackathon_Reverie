@@ -46,7 +46,7 @@ def main() -> None:
     X_train, _, y_train, _ = P.get_split(df)
 
     print(f"Fitting the two-question model on {len(X_train):,} training rows")
-    pipeline = P.make_pipeline(QUESTIONS, parsimony.estimator())
+    pipeline = P.make_pipeline(QUESTIONS, parsimony.production_estimator())
     pipeline.fit(X_train[QUESTIONS], y_train)
 
     # Every possible answer combination.

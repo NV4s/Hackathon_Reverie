@@ -17,6 +17,7 @@ Usage:
 
 import json
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import matplotlib
@@ -25,11 +26,13 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+from sklearn.base import clone
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 import preprocess as P
+import stats
+import train as T
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
@@ -37,6 +40,15 @@ FIGURES_DIR = ROOT / "figures"
 
 MAX_QUESTIONS = 8
 CV_FOLDS = 3  # fewer folds than train.py: this runs hundreds of fits
+
+# The capacity the report plans against: a site that can test 20% of its queue.
+REPORTED_CAPACITY = 0.20
+
+# Pre-declared stopping rule, applied to the *cross-validated* curve so that
+# the choice of how many questions to recommend never consults the test set.
+# "Smallest questionnaire whose CV AUC comes within this margin of asking all
+# seventeen." Declared here rather than chosen after seeing the results.
+STOPPING_MARGIN = 0.005
 
 # Plain-English question wording, so the output reads as an instrument rather
 # than a list of column names.
@@ -75,13 +87,30 @@ QUESTION_TEXT = {
 plt.rcParams.update({"figure.dpi": 150, "font.size": 9, "savefig.bbox": "tight"})
 
 
-def estimator():
-    """A lighter configuration than train.py, since this runs hundreds of fits."""
+def search_estimator():
+    """A lighter configuration used only to *rank* candidate questions.
+
+    The greedy search runs hundreds of fits, so it uses a cheaper model. No
+    number produced by this estimator is reported: it decides the order in
+    which questions are added, and nothing else.
+    """
     return HistGradientBoostingClassifier(
         max_iter=150,
         learning_rate=0.08,
         random_state=P.RANDOM_STATE,
     )
+
+
+def production_estimator():
+    """The exact estimator train.py uses, for every number that gets reported.
+
+    This matters more than it looks. The short-form AUCs are divided by the
+    full clinical model's AUC to express "share of ranking skill". That ratio
+    is only meaningful if numerator and denominator come from the same model
+    configuration -- otherwise the comparison silently conflates "fewer
+    questions" with "different hyperparameters".
+    """
+    return clone(T.build_estimators()["hist_gradient_boosting"])
 
 
 def greedy_forward_selection(X_train, y_train, pool, max_questions):
@@ -95,7 +124,7 @@ def greedy_forward_selection(X_train, y_train, pool, max_questions):
         for candidate in remaining:
             trial = [*selected, candidate]
             score = cross_val_score(
-                P.make_pipeline(trial, estimator()),
+                P.make_pipeline(trial, search_estimator()),
                 X_train[trial],
                 y_train,
                 cv=cv,
@@ -186,31 +215,79 @@ def main() -> None:
     )
     print(f"\nSelection took {time.perf_counter() - start:.0f}s")
 
+    # Apply the pre-declared stopping rule to the CV curve, before the test set
+    # is touched. This is what makes the recommended length a train-side choice.
+    full_cv_auc = max(h["cv_roc_auc"] for h in history)
+    within_margin = [
+        h["n_questions"]
+        for h in history
+        if h["cv_roc_auc"] >= full_cv_auc - STOPPING_MARGIN
+    ]
+    rule_based_k = min(within_margin) if within_margin else MAX_QUESTIONS
+    print(
+        f"\nStopping rule (declared before scoring): smallest k within "
+        f"{STOPPING_MARGIN} CV AUC of the best observed ({full_cv_auc:.4f}) "
+        f"-> k = {rule_based_k}"
+    )
+
     print("\nScoring each short form once on the held-out test set:")
+    print("(production estimator, matching train.py, so ratios are comparable)")
+    actual = y_test.to_numpy()
     for i, entry in enumerate(history, start=1):
         subset = selected[:i]
-        pipeline = P.make_pipeline(subset, estimator())
+        pipeline = P.make_pipeline(subset, production_estimator())
         pipeline.fit(X_train[subset], y_train)
-        auc = roc_auc_score(y_test, pipeline.predict_proba(X_test[subset])[:, 1])
-        entry["test_roc_auc"] = round(float(auc), 4)
-        print(f"  {i} question(s): ROC-AUC {auc:.4f}")
+        probs = pipeline.predict_proba(X_test[subset])[:, 1]
+
+        auc = stats.auc_ci(actual, probs)
+        yield_at = stats.yield_ci(probs, actual, REPORTED_CAPACITY)
+
+        entry["test_roc_auc"] = round(auc["auc"], 4)
+        entry["test_roc_auc_ci"] = [round(auc["ci_low"], 4), round(auc["ci_high"], 4)]
+        entry["yield_at_20pct"] = round(yield_at["yield"], 4)
+        entry["yield_at_20pct_ci"] = [
+            round(yield_at["ci_low"], 4),
+            round(yield_at["ci_high"], 4),
+        ]
+        print(
+            f"  {i} question(s): ROC-AUC {auc['auc']:.4f} "
+            f"[{auc['ci_low']:.4f}, {auc['ci_high']:.4f}]   "
+            f"finds {yield_at['yield']:.1%} of cases at 20% capacity"
+        )
 
     conversation_auc = reference["conversation"]["roc_auc"]
     clinical_auc = reference["plus_clinical"]["roc_auc"]
 
     # Express each short form as a share of the ranking skill of the full
     # clinical model, measured above the 0.5 floor of random ranking.
+    #
+    # This ratio flatters short forms: ROC-AUC is bounded well below 1 for this
+    # problem, so a model far worse operationally can still post a high share.
+    # It is reported alongside the yield above, never instead of it.
     for entry in history:
         entry["share_of_clinical_skill"] = round(
             (entry["test_roc_auc"] - 0.5) / (clinical_auc - 0.5), 4
         )
 
+    print("\nMarginal gain per added question (paired, on the test set):")
+    for previous, current in pairwise(history):
+        delta = current["test_roc_auc"] - previous["test_roc_auc"]
+        print(
+            f"  question {current['n_questions']}: {delta:+.4f} AUC "
+            f"({current['added']})"
+        )
+
+    recommended = history[rule_based_k - 1]
     two = history[1]
     print(
-        f"\n  {two['n_questions']} questions ({', '.join(selected[:2])}) reach "
-        f"ROC-AUC {two['test_roc_auc']:.4f} -- "
+        f"\n  Rule-based length is {rule_based_k} questions "
+        f"(ROC-AUC {recommended['test_roc_auc']:.4f}).\n"
+        f"  Two questions ({', '.join(selected[:2])}) reach "
+        f"ROC-AUC {two['test_roc_auc']:.4f} "
+        f"[{two['test_roc_auc_ci'][0]:.4f}, {two['test_roc_auc_ci'][1]:.4f}] -- "
         f"{two['share_of_clinical_skill']:.1%} of the full clinical model's "
-        f"ranking skill."
+        f"ranking skill, finding {two['yield_at_20pct']:.1%} of cases at 20% "
+        f"capacity."
     )
 
     plot_parsimony(
@@ -221,9 +298,20 @@ def main() -> None:
     output = {
         "method": (
             "Greedy forward selection. Questions chosen by "
-            f"{CV_FOLDS}-fold cross-validated ROC-AUC on the training split; "
-            "each resulting short form scored once on the held-out test set."
+            f"{CV_FOLDS}-fold cross-validated ROC-AUC on the training split "
+            "using a lighter estimator; each resulting short form then refitted "
+            "with the production estimator from train.py and scored once on the "
+            "held-out test set, so short-form AUCs and the clinical reference "
+            "come from the same model configuration."
         ),
+        "stopping_rule": (
+            f"Smallest k whose cross-validated AUC is within {STOPPING_MARGIN} "
+            "of the best observed CV AUC. Applied to training-split CV only, "
+            "so questionnaire length is never chosen by looking at the test set."
+        ),
+        "stopping_margin": STOPPING_MARGIN,
+        "rule_based_n_questions": rule_based_k,
+        "reported_capacity": REPORTED_CAPACITY,
         "random_state": P.RANDOM_STATE,
         "max_questions": MAX_QUESTIONS,
         "selected_order": selected,
@@ -231,6 +319,11 @@ def main() -> None:
             "all_17_questions": conversation_auc,
             "full_clinical_21_features": clinical_auc,
         },
+        "caveat": (
+            "share_of_clinical_skill is a Gini ratio ((AUC-0.5)/(ref-0.5)). It "
+            "flatters short forms because achievable AUC here is well below 1. "
+            "yield_at_20pct is the operational metric and should be read first."
+        ),
         "history": history,
     }
     path = RESULTS_DIR / "parsimony_results.json"

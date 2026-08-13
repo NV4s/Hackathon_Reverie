@@ -1,5 +1,9 @@
 {
-  "method": "Greedy forward selection. Questions chosen by 3-fold cross-validated ROC-AUC on the training split; each resulting short form scored once on the held-out test set.",
+  "method": "Greedy forward selection. Questions chosen by 3-fold cross-validated ROC-AUC on the training split using a lighter estimator; each resulting short form then refitted with the production estimator from train.py and scored once on the held-out test set, so short-form AUCs and the clinical reference come from the same model configuration.",
+  "stopping_rule": "Smallest k whose cross-validated AUC is within 0.005 of the best observed CV AUC. Applied to training-split CV only, so questionnaire length is never chosen by looking at the test set.",
+  "stopping_margin": 0.005,
+  "rule_based_n_questions": 5,
+  "reported_capacity": 0.2,
   "random_state": 42,
   "max_questions": 8,
   "selected_order": [
@@ -16,6 +20,7 @@
     "all_17_questions": 0.7880732319160679,
     "full_clinical_21_features": 0.8269706250434934
   },
+  "caveat": "share_of_clinical_skill is a Gini ratio ((AUC-0.5)/(ref-0.5)). It flatters short forms because achievable AUC here is well below 1. yield_at_20pct is the operational metric and should be read first.",
   "history": [
     {
       "n_questions": 1,
@@ -23,6 +28,15 @@
       "question": "Would you say your health in general is excellent, very good, good, fair, or poor?",
       "cv_roc_auc": 0.7306,
       "test_roc_auc": 0.7293,
+      "test_roc_auc_ci": [
+        0.7235,
+        0.7353
+      ],
+      "yield_at_20pct": 0.4441,
+      "yield_at_20pct_ci": [
+        0.4319,
+        0.4528
+      ],
       "share_of_clinical_skill": 0.7013
     },
     {
@@ -31,6 +45,15 @@
       "question": "Which age band are you in?",
       "cv_roc_auc": 0.7739,
       "test_roc_auc": 0.7716,
+      "test_roc_auc_ci": [
+        0.7663,
+        0.777
+      ],
+      "yield_at_20pct": 0.4706,
+      "yield_at_20pct_ci": [
+        0.4617,
+        0.4829
+      ],
       "share_of_clinical_skill": 0.8307
     },
     {
@@ -39,6 +62,15 @@
       "question": "Have you ever been told you had coronary heart disease or a heart attack?",
       "cv_roc_auc": 0.7781,
       "test_roc_auc": 0.7754,
+      "test_roc_auc_ci": [
+        0.7703,
+        0.7809
+      ],
+      "yield_at_20pct": 0.4747,
+      "yield_at_20pct_ci": [
+        0.465,
+        0.4861
+      ],
       "share_of_clinical_skill": 0.8423
     },
     {
@@ -46,32 +78,68 @@
       "added": "DiffWalk",
       "question": "Do you have serious difficulty walking or climbing stairs?",
       "cv_roc_auc": 0.7814,
-      "test_roc_auc": 0.7786,
-      "share_of_clinical_skill": 0.8521
+      "test_roc_auc": 0.7785,
+      "test_roc_auc_ci": [
+        0.7731,
+        0.7835
+      ],
+      "yield_at_20pct": 0.4842,
+      "yield_at_20pct_ci": [
+        0.4738,
+        0.4942
+      ],
+      "share_of_clinical_skill": 0.8518
     },
     {
       "n_questions": 5,
       "added": "HvyAlcoholConsump",
       "question": "Are you a heavy drinker (>14 drinks/week for men, >7 for women)?",
       "cv_roc_auc": 0.7838,
-      "test_roc_auc": 0.7806,
-      "share_of_clinical_skill": 0.8582
+      "test_roc_auc": 0.7808,
+      "test_roc_auc_ci": [
+        0.7755,
+        0.7861
+      ],
+      "yield_at_20pct": 0.4858,
+      "yield_at_20pct_ci": [
+        0.4767,
+        0.497
+      ],
+      "share_of_clinical_skill": 0.8588
     },
     {
       "n_questions": 6,
       "added": "Sex",
       "question": "What is your sex?",
       "cv_roc_auc": 0.786,
-      "test_roc_auc": 0.7829,
-      "share_of_clinical_skill": 0.8652
+      "test_roc_auc": 0.783,
+      "test_roc_auc_ci": [
+        0.7779,
+        0.7882
+      ],
+      "yield_at_20pct": 0.4914,
+      "yield_at_20pct_ci": [
+        0.4811,
+        0.5023
+      ],
+      "share_of_clinical_skill": 0.8655
     },
     {
       "n_questions": 7,
       "added": "Income",
       "question": "Which income band is your household in?",
       "cv_roc_auc": 0.788,
-      "test_roc_auc": 0.7854,
-      "share_of_clinical_skill": 0.8729
+      "test_roc_auc": 0.7853,
+      "test_roc_auc_ci": [
+        0.7802,
+        0.7906
+      ],
+      "yield_at_20pct": 0.4951,
+      "yield_at_20pct_ci": [
+        0.484,
+        0.505
+      ],
+      "share_of_clinical_skill": 0.8726
     },
     {
       "n_questions": 8,
@@ -79,6 +147,15 @@
       "question": "Have you smoked at least 100 cigarettes in your life?",
       "cv_roc_auc": 0.7887,
       "test_roc_auc": 0.7855,
+      "test_roc_auc_ci": [
+        0.7805,
+        0.7908
+      ],
+      "yield_at_20pct": 0.4957,
+      "yield_at_20pct_ci": [
+        0.4852,
+        0.5062
+      ],
       "share_of_clinical_skill": 0.8732
     }
   ]

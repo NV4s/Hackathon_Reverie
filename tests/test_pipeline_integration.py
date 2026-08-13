@@ -38,7 +38,7 @@ def two_question_fit(dataset):
     """Refit GenHlth + Age exactly as export_tool.py does."""
     X_train, X_test, y_train, y_test = P.get_split(dataset)
 
-    pipeline = P.make_pipeline(QUESTIONS, parsimony.estimator())
+    pipeline = P.make_pipeline(QUESTIONS, parsimony.production_estimator())
     pipeline.fit(X_train[QUESTIONS], y_train)
 
     auc = roc_auc_score(y_test, pipeline.predict_proba(X_test[QUESTIONS])[:, 1])

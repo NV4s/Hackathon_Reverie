@@ -26,12 +26,16 @@ equipment at all** — just a volunteer asking questions at a folding table.
 
 ## The finding
 
-| | |
-|---|---|
-| Cases found by testing the top-ranked 20% of attendees, no equipment | **49.8% of all cases** |
-| How much better than testing 20% at random | **2.49×** |
-| Ranking skill retained with only a conversation, vs a full clinical workup | **88%** |
-| Ranking skill retained with only **two** questions | **83%** |
+| | | 95% CI |
+|---|---|---|
+| Cases found by testing the top-ranked 20% of attendees, no equipment | **49.8%** | 48.7-50.8% |
+| How much better than testing 20% at random | **2.49×** | — |
+| Cases found by a **two-question** form at the same capacity | **47.1%** | 46.0-48.1% |
+| Two questions as a share of a full clinical workup | **83%** | — |
+
+That 83% holds under two independent measures — 83.0% of the cases the clinical
+model finds, and 83.1% of its ranking skill above chance — which is why the
+claim is made at all rather than resting on the more flattering of the two.
 
 The two questions are self-rated general health and age band. Together they
 separate the population from a 2.4% diabetes rate in the lowest priority tier
@@ -98,14 +102,16 @@ identical metrics.
 pip install pytest ruff mypy
 ruff check src/ tests/     # lint (line length and rule set match scikit-learn's)
 mypy                       # type check
-pytest                     # 53 tests, ~5 seconds
+pytest                     # 89 tests, ~9 seconds
 ```
 
 The suite is not decorative. It was validated by mutation testing — deliberately
-breaking the code in 13 ways and confirming a test caught each one, including:
+breaking the code in 21 ways and confirming a test caught each one, including:
 tier nesting broken, a feature left untyped so `ColumnTransformer` silently drops
 it, the risk ranking reversed, an off-by-one in cases-found, the random seed
-changed, and the download's final failure swallowed. All 13 were caught.
+changed, the checksum check disabled, the atomic write broken, the bootstrap
+interval quietly narrowed, and the search estimator swapped in where the
+production one belongs. All 21 were caught.
 
 `tests/test_published_numbers.py` is the important one: it rebuilds every
 statistic quoted in `reports/report.md` and `README.md` from `results/*.json` and
@@ -120,11 +126,12 @@ src/preprocess.py       Cleaning, the three equipment tiers, train/test split
 src/train.py            3 tiers x 3 estimators, cross-validated
 src/evaluate.py         Held-out scoring, screening yield, calibration
 src/parsimony.py        How short can the questionnaire get?
+src/stats.py            Bootstrap confidence intervals
 src/export_tool.py      Export the 2-question model as a 65-cell lookup table
 src/build_tool.py       Inject that table into the tool
 src/tool_template.html  Source for the screening tool
 
-tests/                  53 tests, validated by mutation testing
+tests/                  89 tests, validated by mutation testing
 notebooks/eda.ipynb     Exploratory analysis, with outputs
 reports/report.md       Full write-up: method, results, limitations
 results/*.json          Every number cited anywhere, machine-readable

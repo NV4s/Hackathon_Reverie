@@ -66,12 +66,33 @@ SCALE_FEATURES = ["BMI"]
 # history -- which in practice means they already have a regular doctor.
 CLINICAL_FEATURES = ["HighBP", "HighChol", "CholCheck"]
 
+# Each tier adds to the one before it. Declaring the increments and deriving
+# the cumulative sets means the nesting the report depends on cannot be broken
+# by editing one list and forgetting another.
+_TIER_INCREMENTS = [
+    ("conversation", CONVERSATION_FEATURES),
+    ("plus_scale", SCALE_FEATURES),
+    ("plus_clinical", CLINICAL_FEATURES),
+]
+
+
+def _build_feature_sets() -> dict[str, list[str]]:
+    """Accumulate the tiers, giving each one its own list.
+
+    Assigning CONVERSATION_FEATURES directly would make FEATURE_SETS["conversation"]
+    an alias of the module global while the other tiers were copies, so mutating
+    the global would desync the tiers from each other asymmetrically.
+    """
+    feature_sets: dict[str, list[str]] = {}
+    cumulative: list[str] = []
+    for name, increment in _TIER_INCREMENTS:
+        cumulative = [*cumulative, *increment]
+        feature_sets[name] = cumulative
+    return feature_sets
+
+
 # The three equipment budgets the report compares.
-FEATURE_SETS = {
-    "conversation": CONVERSATION_FEATURES,
-    "plus_scale": CONVERSATION_FEATURES + SCALE_FEATURES,
-    "plus_clinical": CONVERSATION_FEATURES + SCALE_FEATURES + CLINICAL_FEATURES,
-}
+FEATURE_SETS = _build_feature_sets()
 
 # Ordinal codes where the ordering is real and monotonic: higher Age band is
 # older, higher Income band is richer, higher GenHlth is worse self-rated
@@ -123,6 +144,36 @@ EDUCATION_LABELS = {
 }
 
 
+def _typed_features() -> set[str]:
+    return set(ORDINAL_FEATURES) | set(CONTINUOUS_FEATURES) | set(BINARY_FEATURES)
+
+
+def _validate_feature_typing() -> None:
+    """Check at import that the type lists are a disjoint cover of every tier.
+
+    A feature in none of the lists is silently discarded by the transformer's
+    remainder="drop"; a feature in two is scaled *and* passed through, entering
+    the matrix twice. Both produce a model that quietly disagrees with the tier
+    it claims to be, which would invalidate the equipment comparison without
+    raising anything. Failing at import is the only way this stays visible.
+    """
+    counts: dict[str, int] = {}
+    for group in (ORDINAL_FEATURES, CONTINUOUS_FEATURES, BINARY_FEATURES):
+        for feature in group:
+            counts[feature] = counts.get(feature, 0) + 1
+
+    duplicated = sorted(f for f, n in counts.items() if n > 1)
+    if duplicated:
+        raise ValueError(f"features assigned more than one type: {duplicated}")
+
+    orphans = sorted(set(FEATURE_SETS["plus_clinical"]) - _typed_features())
+    if orphans:
+        raise ValueError(f"features not assigned a type: {orphans}")
+
+
+_validate_feature_typing()
+
+
 def load_raw() -> pd.DataFrame:
     """Read the CSV and drop the row identifier."""
     if not DATA_PATH.exists():
@@ -132,7 +183,19 @@ def load_raw() -> pd.DataFrame:
 
     df = pd.read_csv(DATA_PATH, encoding="utf-8-sig")
     df.columns = [col.strip() for col in df.columns]
-    return df.drop(columns=[c for c in DROP_COLUMNS if c in df.columns])
+    df = df.drop(columns=[c for c in DROP_COLUMNS if c in df.columns])
+
+    # Close the loop between the CSV header and the feature-name literals above.
+    # The header has already needed normalising once (BOM, stray whitespace),
+    # so a silent rename upstream is a live risk.
+    required = {*FEATURE_SETS["plus_clinical"], TARGET}
+    missing = sorted(required - set(df.columns))
+    if missing:
+        raise ValueError(
+            f"{DATA_PATH.name} is missing expected columns: {missing}. "
+            "The dataset schema may have changed upstream."
+        )
+    return df
 
 
 def build_preprocessor(features: list[str]) -> ColumnTransformer:
@@ -142,7 +205,21 @@ def build_preprocessor(features: list[str]) -> ColumnTransformer:
     ensembles, so one shared pipeline serves every model. Nothing here needs
     one-hot encoding: every categorical in this dataset is either binary or a
     genuinely ordered scale.
+
+    Raises on any feature with no assigned type. The columns are selected by
+    filtering, and the transformer drops its remainder, so an unrecognised name
+    would otherwise vanish twice over: the model would train on fewer features
+    than the tier claims, and the equipment comparison would report a
+    plausible-looking number for the wrong thing.
     """
+    unknown = [f for f in features if f not in _typed_features()]
+    if unknown:
+        raise ValueError(
+            f"features not assigned a type: {unknown}. "
+            "Add them to ORDINAL_FEATURES, CONTINUOUS_FEATURES, or "
+            "BINARY_FEATURES, or they will be silently dropped."
+        )
+
     numeric = [f for f in features if f in ORDINAL_FEATURES + CONTINUOUS_FEATURES]
     binary = [f for f in features if f in BINARY_FEATURES]
 

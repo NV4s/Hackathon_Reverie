@@ -174,6 +174,95 @@
     "plus_scale": 0.10019767262979265,
     "plus_clinical": 0.09738613021651558
   },
+  "uncertainty": {
+    "conversation": {
+      "auc": {
+        "auc": 0.7880732319160679,
+        "ci_low": 0.7830419126118123,
+        "ci_high": 0.7933813312741578,
+        "n_bootstrap": 1000
+      },
+      "yield_at_20pct": {
+        "capacity": 0.2,
+        "yield": 0.4975244023199887,
+        "ci_low": 0.4871406897318271,
+        "ci_high": 0.5076306980519302,
+        "n_bootstrap": 1000
+      }
+    },
+    "plus_scale": {
+      "auc": {
+        "auc": 0.8102553335281206,
+        "ci_low": 0.8054735719556155,
+        "ci_high": 0.8155445089948757,
+        "n_bootstrap": 1000
+      },
+      "yield_at_20pct": {
+        "capacity": 0.2,
+        "yield": 0.5386900551704625,
+        "ci_low": 0.52800882179836,
+        "ci_high": 0.5499074758440431,
+        "n_bootstrap": 1000
+      }
+    },
+    "plus_clinical": {
+      "auc": {
+        "auc": 0.8269706250434934,
+        "ci_low": 0.8220627560521729,
+        "ci_high": 0.8318448236959158,
+        "n_bootstrap": 1000
+      },
+      "yield_at_20pct": {
+        "capacity": 0.2,
+        "yield": 0.5666996746357335,
+        "ci_low": 0.5560411457864677,
+        "ci_high": 0.5772807032261126,
+        "n_bootstrap": 1000
+      }
+    }
+  },
+  "paired_comparisons": {
+    "plus_scale_minus_conversation": {
+      "difference": 0.022182101612052696,
+      "ci_low": 0.01961298327466931,
+      "ci_high": 0.024672929312708557,
+      "excludes_zero": true,
+      "n_bootstrap": 1000
+    },
+    "plus_clinical_minus_plus_scale": {
+      "difference": 0.016715291515372765,
+      "ci_low": 0.014534508106512965,
+      "ci_high": 0.01872323280249855,
+      "excludes_zero": true,
+      "n_bootstrap": 1000
+    },
+    "plus_clinical_minus_conversation": {
+      "difference": 0.03889739312742546,
+      "ci_low": 0.035638533545482125,
+      "ci_high": 0.041861634564207016,
+      "excludes_zero": true,
+      "n_bootstrap": 1000
+    }
+  },
+  "duplicate_robustness": {
+    "duplicate_rows": 24206,
+    "duplicate_share": 0.09541942604856513,
+    "n_unique_rows": 229474,
+    "tiers": {
+      "conversation": {
+        "standard_auc": 0.7880732319160679,
+        "dedup_auc": 0.7774713354654595
+      },
+      "plus_scale": {
+        "standard_auc": 0.8102553335281206,
+        "dedup_auc": 0.8029584578544844
+      },
+      "plus_clinical": {
+        "standard_auc": 0.8269706250434934,
+        "dedup_auc": 0.8188980599906527
+      }
+    }
+  },
   "permutation_importance_conversation": {
     "GenHlth": {
       "mean": 0.11310817398067907,

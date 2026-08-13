@@ -91,6 +91,90 @@ class TestReportMatchesResults:
         assert f"{share * 100:.0f}%" in report_text
 
 
+class TestUncertaintyIsPublished:
+    """The report quotes intervals; they must come from the results file."""
+
+    def test_tier_confidence_intervals(self, results, report_text):
+        for tier in TIERS:
+            auc = results["test_results"]["uncertainty"][tier]["auc"]
+            assert f"{auc['ci_low']:.4f}-{auc['ci_high']:.4f}" in report_text
+
+    def test_paired_differences(self, results, report_text):
+        for key in (
+            "plus_scale_minus_conversation",
+            "plus_clinical_minus_plus_scale",
+        ):
+            diff = results["test_results"]["paired_comparisons"][key]
+            assert f"{diff['ci_low']:+.4f}".replace("+", "+") in report_text
+            assert diff["excludes_zero"], f"{key} no longer excludes zero"
+
+    def test_every_tier_difference_is_established(self, results):
+        """The equipment recommendation depends on these being real."""
+        for key, diff in results["test_results"]["paired_comparisons"].items():
+            assert diff["excludes_zero"], f"{key} interval now straddles zero"
+
+    def test_duplicate_robustness_is_reported(self, results, report_text):
+        dedup = results["test_results"]["duplicate_robustness"]
+        assert f"{dedup['duplicate_rows']:,}" in report_text
+        for tier in TIERS:
+            auc = dedup["tiers"][tier]["dedup_auc"]
+            assert f"{auc:.4f}" in report_text
+
+    def test_deduplicated_gap_still_supports_the_conclusion(self, results):
+        """Mild optimism is acceptable; a reversed ordering would not be."""
+        tiers = results["test_results"]["duplicate_robustness"]["tiers"]
+        assert (
+            tiers["conversation"]["dedup_auc"]
+            < tiers["plus_scale"]["dedup_auc"]
+            < tiers["plus_clinical"]["dedup_auc"]
+        )
+
+
+class TestStoppingRuleIsHonest:
+    def test_rule_based_length_is_published(self, results, report_text):
+        """The report must state the rule's answer, not just the chosen one."""
+        k = results["parsimony_results"]["rule_based_n_questions"]
+        words = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+        assert words[k] in report_text.lower()
+
+    def test_rule_is_declared_in_the_results(self, results):
+        parsimony = results["parsimony_results"]
+        assert "stopping_rule" in parsimony
+        assert parsimony["stopping_margin"] > 0
+
+    def test_two_question_yield_is_reported(self, results, report_text):
+        """The operational metric, not only the flattering ratio."""
+        two = next(
+            h
+            for h in results["parsimony_results"]["history"]
+            if h["n_questions"] == 2
+        )
+        assert f"{two['yield_at_20pct'] * 100:.1f}%" in report_text
+
+    def test_both_ratios_agree(self, results):
+        """The 83% claim rests on two independent metrics agreeing."""
+        two = next(
+            h
+            for h in results["parsimony_results"]["history"]
+            if h["n_questions"] == 2
+        )
+        clinical_yield = next(
+            r
+            for r in results["test_results"]["test_scores"]["plus_clinical"][
+                "screening_yield"
+            ]
+            if r["capacity"] == 0.20
+        )["share_of_all_cases_found"]
+
+        yield_ratio = two["yield_at_20pct"] / clinical_yield
+        skill_ratio = two["share_of_clinical_skill"]
+
+        assert abs(yield_ratio - skill_ratio) < 0.02, (
+            f"the two ratios have diverged ({yield_ratio:.3f} vs {skill_ratio:.3f}); "
+            "the report's claim that they agree is no longer true"
+        )
+
+
 class TestReadmeMatchesResults:
     def test_headline_table(self, results, readme_text):
         row = next(
