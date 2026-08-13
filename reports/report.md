@@ -1,0 +1,362 @@
+# Two Questions and a Clipboard
+
+**Triaging diabetes screening when you cannot afford to test everyone**
+
+ReverieHacks 2026 — Datathon track
+
+---
+
+## Summary
+
+Community health organisations run free diabetes screening events with a fixed
+number of blood test kits and an open door. When more people show up than there
+are kits, someone has to decide who gets tested. That decision is usually made
+by queue order.
+
+Using 253,680 CDC survey responses, this project asks how well that decision
+can be made with **no clinical equipment at all** — just a volunteer asking
+questions at a folding table.
+
+The answer is that it can be made surprisingly well:
+
+| Finding | Number |
+|---|---|
+| Cases found by testing the top-ranked 20% of attendees, no equipment | **49.8% of all cases** |
+| How much better that is than testing 20% at random | **2.49x** |
+| Ranking skill retained using only a conversation, vs a full clinical workup | **88%** |
+| Ranking skill retained using only **two** questions | **83%** |
+
+The practical recommendation is a two-question triage that costs nothing, runs
+on paper, and finds roughly two and a half times as many cases per test kit as
+first-come-first-served.
+
+---
+
+## 1. The problem
+
+**More than 1 in 4 American adults with diabetes does not know they have it.**
+The CDC's National Diabetes Statistics Report puts it at 27.6% of adults with
+diabetes — **11.0 million people** — undiagnosed as of 2023, out of 40.1
+million with the condition ([CDC, National Diabetes Statistics
+Report](https://www.cdc.gov/diabetes/php/data-research/index.html)).
+
+Undiagnosed diabetes is not a benign state — it progresses silently toward
+retinopathy, kidney disease, neuropathy, and amputation, all of which are
+substantially preventable if the condition is caught and managed early.
+
+Finding those people requires testing them, and testing costs money. Free
+community screening events exist precisely to reach people outside the
+healthcare system, but they are run by nonprofits and volunteer clinics on
+donated supplies. Kits are finite.
+
+### Who is affected, and why the usual approach fails them
+
+The data makes the equity problem concrete. Diabetes prevalence by household
+income:
+
+| Income band | Prevalence |
+|---|---|
+| Under $10k | **24.3%** |
+| $10-15k | 26.2% |
+| $25-35k | 17.4% |
+| $50-75k | 12.2% |
+| $75k+ | **8.0%** |
+
+Prevalence is three times higher in the poorest band than the richest. And
+respondents who reported that in the past year they *needed a doctor but could
+not afford one* have higher prevalence than those who could (17.5% vs 13.6%).
+
+The people at highest risk are disproportionately the people least likely to
+be sitting in a clinic where a physician would order a test. A screening
+programme that waits for them will not find them. One that goes to them, and
+spends its limited kits well, might.
+
+---
+
+## 2. The data
+
+**CDC Diabetes Health Indicators** — UCI ML Repository dataset 891
+([link](https://archive.ics.uci.edu/dataset/891/cdc+diabetes+health+indicators),
+DOI 10.24432/C53919), derived from the CDC's Behavioral Risk Factor
+Surveillance System (BRFSS) 2015 telephone survey.
+
+- 253,680 respondents, 21 features, 1 binary target
+- No missing values
+- Prevalence: 13.93% (35,346 positive)
+
+### Cleaning, and what did not need cleaning
+
+Honest accounting matters more here than a long cleaning section:
+
+- **No imputation was performed**, because there are no missing values.
+- **The `ID` column was dropped.** It is a row identifier, not a feature.
+- **24,206 duplicate rows (9.54%) were kept.** They are not data errors. Every
+  feature is a coarse category — a 13-band age, a 5-point health rating, a set
+  of yes/no answers — so among 253,680 people, identical answer patterns are
+  expected. Deleting them would remove real respondents and bias the
+  prevalence estimates.
+- **No outlier removal.** The only genuinely continuous feature is BMI, whose
+  range (12-98) is implausible-looking but medically attainable, and the tree
+  models used here are insensitive to it.
+
+### The limitation that matters most
+
+The target is **self-reported diagnosis**, not a lab result. Anyone who has
+diabetes but has never been diagnosed is labelled negative.
+
+That is exactly the population the project wants to find, and the dataset
+cannot see them. The consequence is specific and worth stating plainly: this
+model ranks people by *probability of having diagnosed diabetes*, and is used
+here as a proxy for *probability of having diabetes*. Since undiagnosed cases
+skew toward people with poor healthcare access, the model likely
+**under**-ranks exactly the population a screening event most wants to reach.
+This is a real weakness, it is not fixable with this dataset, and Section 7
+describes what would fix it.
+
+---
+
+## 3. Method
+
+### The design decision
+
+Most published work on this dataset asks "what is the highest achievable
+accuracy?" and answers it by using all 21 features. That answer is not useful
+to a volunteer with a clipboard, because three of those features require a
+blood pressure cuff and prior cholesterol lab work.
+
+So the features were grouped by **what it costs a screening site to collect
+them** (`src/preprocess.py`):
+
+| Tier | Features | What it takes |
+|---|---|---|
+| `conversation` | 17 | Questions anyone can answer. No equipment. |
+| `plus_scale` | 18 | The above plus BMI — a scale and a tape measure, ~$30. |
+| `plus_clinical` | 21 | The above plus blood pressure and cholesterol history — a cuff, and a person who has a regular doctor. |
+
+The question becomes: *what does each piece of equipment actually buy you?*
+
+### Modelling
+
+- **Split:** stratified 80/20, 202,944 train / 50,736 test, `random_state=42`.
+  The split is made once on the full frame and columns are subset afterwards,
+  so all three tiers are evaluated on exactly the same people.
+- **Preprocessing:** ordinal codes with real ordering (age band, income,
+  education, self-rated health) are kept as numbers and scaled; binary flags
+  pass through untouched. Nothing needs one-hot encoding — every categorical
+  here is either binary or a genuinely ordered scale.
+- **Models:** logistic regression, random forest, and histogram gradient
+  boosting, each fitted at all three tiers (9 combinations).
+- **Class imbalance:** at 13.9% prevalence, the linear and forest models use
+  balanced class weights. Class weighting was chosen over resampling because
+  it leaves the data untouched and keeps the probability ranking
+  interpretable, which the screening tool depends on.
+  `HistGradientBoostingClassifier` has no `class_weight` parameter, so it is
+  fitted unweighted — reported as-is rather than quietly patched.
+- **Selection metric: ROC-AUC**, chosen deliberately. The deliverable is a
+  *ranking* — a site works down a risk-sorted list until the kits run out — so
+  what matters is whether higher-risk people sort above lower-risk people, not
+  whether a probability crosses 0.5. Accuracy would be actively misleading
+  here: predicting "nobody has diabetes" scores 86% accuracy and is worthless.
+- **Model selection used 5-fold cross-validation on the training split only.**
+  The test set was scored once, after selection was complete.
+
+Histogram gradient boosting won at all three tiers, though the margin over
+logistic regression was small (0.7908 vs 0.7819 CV ROC-AUC at the conversation
+tier) — worth noting, because the logistic model is far easier to deploy on
+paper.
+
+---
+
+## 4. Results
+
+### What each piece of equipment buys
+
+Held-out test set, 50,736 people:
+
+| Tier | Features | ROC-AUC | PR-AUC | Brier |
+|---|---|---|---|---|
+| Conversation only | 17 | 0.7881 | 0.3544 | 0.1038 |
+| + scale | 18 | 0.8103 | 0.3954 | 0.1002 |
+| + clinical | 21 | **0.8270** | **0.4242** | **0.0974** |
+
+![Equipment gain](../figures/equipment_gain.png)
+
+Measured against the 0.5 floor of random ranking, the conversation-only model
+retains **88%** of the full clinical model's ranking skill. A $30 scale closes
+57% of the remaining gap.
+
+### What that means in test kits
+
+ROC-AUC is not a unit any programme manager works in. The screening yield
+curve converts it into one: sort attendees by predicted risk, test down the
+list until the kits run out, count the cases found.
+
+![Screening yield](../figures/screening_yield.png)
+
+At **20% testing capacity** (100 kits, 500 attendees):
+
+| Tier | Cases found | Share of all cases | Positive rate among tested | Lift vs random |
+|---|---|---|---|---|
+| Conversation only | 3,517 | 49.8% | 34.7% | **2.49x** |
+| + scale | 3,808 | 53.9% | 37.5% | 2.69x |
+| + clinical | 4,006 | 56.7% | 39.5% | 2.83x |
+
+A volunteer with no equipment finds **88% as many cases as a full clinical
+workup would** (49.8 vs 56.7). Roughly 1 in 3 kits spent under the
+conversation-only ranking returns a positive result, against 1 in 7 under
+random allocation.
+
+### Which questions carry the model
+
+![Permutation importance](../figures/permutation_importance.png)
+
+Permutation importance was used rather than any built-in impurity measure, and
+computed on held-out data. Two questions dominate so completely that the other
+fifteen are nearly flat.
+
+### How short can the questionnaire get?
+
+That imbalance invited a direct test (`src/parsimony.py`): build the
+questionnaire up one question at a time, always adding whichever remaining
+question helps most.
+
+**Methodology note:** question selection used 3-fold cross-validated ROC-AUC on
+the **training split only**. Running the greedy search against the test set
+would let the selection procedure peek at held-out data and overstate how well
+the short form generalises. Each resulting short form was then scored once on
+the test set.
+
+![Parsimony](../figures/parsimony.png)
+
+| Questions | Added | Test ROC-AUC | Share of clinical skill |
+|---|---|---|---|
+| 1 | Self-rated general health | 0.7293 | 70.1% |
+| 2 | + Age band | **0.7716** | **83.1%** |
+| 3 | + Heart disease history | 0.7754 | 84.2% |
+| 4 | + Difficulty walking | 0.7786 | 85.2% |
+
+**Two questions reach 83% of the ranking skill of a full 21-feature clinical
+model.** Those questions are:
+
+1. *"Would you say that in general your health is excellent, very good, good, fair, or poor?"*
+2. *"Which age band are you in?"*
+
+The first alone separates the population 15-fold — prevalence runs from 2.5%
+among people answering *excellent* to 37.9% among those answering *poor*.
+
+### Calibration
+
+![Calibration](../figures/calibration.png)
+
+The predicted probabilities track observed rates closely across the range,
+which is what makes it defensible to show a person a risk number rather than
+just a rank.
+
+---
+
+## 5. Interpreting this honestly
+
+Four things this analysis does **not** show, stated because a screening
+programme acting on it needs to know them:
+
+1. **This is not a diagnosis, and not a substitute for one.** The output is a
+   priority ordering for who gets a test. Everyone flagged still needs the
+   actual test; everyone not flagged can still have diabetes. At 20% capacity
+   the conversation model misses half of all cases.
+
+2. **Correlation is doing the work, not causation.** Self-rated health is a
+   powerful *predictor* of diabetes. It is not a *cause*, and improving how
+   people rate their health would not reduce diabetes.
+
+3. **The age curve dips after 74**, from 21.9% in the 70-74 band to 18.5% at
+   80+. The most likely explanation is survivorship — people with long-standing
+   diabetes are less likely to reach 80 and answer a phone survey. A model
+   learns "80+ is lower risk," which is true of *survey respondents* and
+   misleading about *people*. A deployed system should floor the risk estimate
+   for the oldest band rather than trust this.
+
+4. **The target is diagnosed diabetes.** As described in Section 2, this
+   probably biases the model against the hardest-to-reach population.
+
+There is also a fairness consideration in using income and education as
+predictors. They carry real signal, but a system that routes scarce resources
+using socioeconomic variables deserves scrutiny. The two-question short form
+sidesteps this: **it uses neither.**
+
+---
+
+## 6. The recommendation
+
+A two-tier protocol, deployable on paper:
+
+**Tier 1 — the two-question triage (default).** Ask self-rated health and age
+band. Score with the published lookup table. Test in descending score order.
+Costs nothing, requires no device, works during a power cut, and captures ~83%
+of achievable ranking skill.
+
+**Tier 2 — add a scale if one is available.** BMI is the single highest-value
+piece of equipment at roughly $30, worth more than the blood pressure cuff and
+the cholesterol history combined (+0.0222 ROC-AUC against +0.0167).
+
+**What not to buy.** The full clinical tier adds 0.0167 ROC-AUC over the scale
+tier and requires both a BP cuff and the attendee knowing their cholesterol
+history — which in practice selects for people who already have a regular
+doctor, i.e. the people least likely to be undiagnosed. For a mobile screening
+programme this is a poor use of budget.
+
+---
+
+## 7. Sustainability and scale
+
+**Running cost after the hackathon: effectively zero.** The two-question form
+is a lookup table that fits on an index card. There is no server, no API key,
+and no inference cost. The interactive tool is a single static HTML file with
+the model coefficients embedded — it can be emailed, hosted on any static
+host, or run offline from a USB stick, which matters for screening events in
+places without reliable connectivity.
+
+**Maintenance** is one retraining run when the CDC publishes a new BRFSS wave,
+which is annual. The whole pipeline is four scripts and reruns in about six
+minutes.
+
+**Path to scale.** The method transfers to any screening programme that
+triages a queue under a fixed testing budget — hypertension, hepatitis C,
+tuberculosis contact tracing — because the constraint being modelled is
+"limited kits, unlimited queue," not anything diabetes-specific. What would
+need redoing per condition is the tiering of features by collection cost.
+
+**Responsible deployment.** Three conditions this should ship with: the tool
+states it is not a diagnosis; the oldest age band is floored rather than
+trusted; and the short form deliberately excludes income and education, so
+scarce public health resources are not allocated on socioeconomic proxies.
+
+**What would make it materially better.** Validation against a dataset with
+*measured* HbA1c rather than self-reported diagnosis — NHANES is the obvious
+candidate, since it includes lab values for participants regardless of whether
+they had ever been diagnosed. That would directly address the largest
+limitation in Section 2, and it is the next thing worth doing.
+
+---
+
+## 8. Reproducing this
+
+```bash
+pip install -r requirements.txt
+python src/fetch_data.py    # downloads from UCI, verifies row/column counts
+python src/train.py         # 9 model fits, 5-fold CV        (~2.5 min)
+python src/evaluate.py      # held-out scoring + 4 figures   (~20 s)
+python src/parsimony.py     # greedy question selection      (~3 min)
+```
+
+All randomness is seeded (`random_state=42`). Every number in this report is
+produced by these scripts and written to `results/*.json`; none was typed from
+memory or estimated.
+
+---
+
+## Data attribution
+
+CDC Diabetes Health Indicators, UCI Machine Learning Repository (dataset 891),
+DOI [10.24432/C53919](https://doi.org/10.24432/C53919). Licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Derived from the
+CDC Behavioral Risk Factor Surveillance System (BRFSS) 2015.
