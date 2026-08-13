@@ -1,0 +1,209 @@
+{
+  "note": "Test set scored once. Model choice came from CV on the training split only.",
+  "random_state": 42,
+  "n_test": 885,
+  "test_scores": {
+    "admission": {
+      "model": "random_forest",
+      "n_features": 24,
+      "f1_macro": 0.5508292688982377,
+      "accuracy": 0.6022598870056497,
+      "per_class": {
+        "Dropout": {
+          "precision": 0.604,
+          "recall": 0.6338,
+          "f1": 0.6186,
+          "support": 284
+        },
+        "Enrolled": {
+          "precision": 0.3202,
+          "recall": 0.3585,
+          "f1": 0.3383,
+          "support": 159
+        },
+        "Graduate": {
+          "precision": 0.7237,
+          "recall": 0.6697,
+          "f1": 0.6957,
+          "support": 442
+        }
+      }
+    },
+    "after_sem1": {
+      "model": "random_forest",
+      "n_features": 30,
+      "f1_macro": 0.6580574910841421,
+      "accuracy": 0.7129943502824859,
+      "per_class": {
+        "Dropout": {
+          "precision": 0.751,
+          "recall": 0.6796,
+          "f1": 0.7135,
+          "support": 284
+        },
+        "Enrolled": {
+          "precision": 0.4153,
+          "recall": 0.478,
+          "f1": 0.4444,
+          "support": 159
+        },
+        "Graduate": {
+          "precision": 0.8135,
+          "recall": 0.819,
+          "f1": 0.8162,
+          "support": 442
+        }
+      }
+    },
+    "all": {
+      "model": "random_forest",
+      "n_features": 36,
+      "f1_macro": 0.702521597946812,
+      "accuracy": 0.7502824858757062,
+      "per_class": {
+        "Dropout": {
+          "precision": 0.8204,
+          "recall": 0.7077,
+          "f1": 0.7599,
+          "support": 284
+        },
+        "Enrolled": {
+          "precision": 0.4523,
+          "recall": 0.566,
+          "f1": 0.5028,
+          "support": 159
+        },
+        "Graduate": {
+          "precision": 0.8458,
+          "recall": 0.8439,
+          "f1": 0.8448,
+          "support": 442
+        }
+      }
+    }
+  },
+  "information_gain": {
+    "sem1_over_admission": 0.1072,
+    "sem2_over_sem1": 0.0445
+  },
+  "leakage_probe": {
+    "removed_features": [
+      "Debtor",
+      "Tuition fees up to date"
+    ],
+    "n_features": 22,
+    "f1_macro_without": 0.5135791345026586
+  },
+  "dropout_threshold_sweep": [
+    {
+      "threshold": 0.2,
+      "students_flagged": 495,
+      "share_of_cohort_flagged": 0.5593,
+      "dropouts_caught": 261,
+      "recall": 0.919,
+      "precision": 0.5273
+    },
+    {
+      "threshold": 0.3,
+      "students_flagged": 348,
+      "share_of_cohort_flagged": 0.3932,
+      "dropouts_caught": 229,
+      "recall": 0.8063,
+      "precision": 0.658
+    },
+    {
+      "threshold": 0.4,
+      "students_flagged": 248,
+      "share_of_cohort_flagged": 0.2802,
+      "dropouts_caught": 190,
+      "recall": 0.669,
+      "precision": 0.7661
+    },
+    {
+      "threshold": 0.5,
+      "students_flagged": 195,
+      "share_of_cohort_flagged": 0.2203,
+      "dropouts_caught": 168,
+      "recall": 0.5915,
+      "precision": 0.8615
+    },
+    {
+      "threshold": 0.6,
+      "students_flagged": 143,
+      "share_of_cohort_flagged": 0.1616,
+      "dropouts_caught": 135,
+      "recall": 0.4754,
+      "precision": 0.9441
+    },
+    {
+      "threshold": 0.7,
+      "students_flagged": 100,
+      "share_of_cohort_flagged": 0.113,
+      "dropouts_caught": 97,
+      "recall": 0.3415,
+      "precision": 0.97
+    }
+  ],
+  "permutation_importance_after_sem1": {
+    "Curricular units 1st sem (approved)": {
+      "mean": 0.07738418642687764,
+      "std": 0.007791532393363893
+    },
+    "Tuition fees up to date": {
+      "mean": 0.04174003687738004,
+      "std": 0.006272253485016985
+    },
+    "Curricular units 1st sem (grade)": {
+      "mean": 0.02774256028558463,
+      "std": 0.010130235318437302
+    },
+    "Curricular units 1st sem (evaluations)": {
+      "mean": 0.019812038077976102,
+      "std": 0.007433887370564025
+    },
+    "Course": {
+      "mean": 0.010515455185413757,
+      "std": 0.004424297072212621
+    },
+    "Scholarship holder": {
+      "mean": 0.008675008819181563,
+      "std": 0.002992973409744609
+    },
+    "Debtor": {
+      "mean": 0.006653426207785984,
+      "std": 0.002826916098359215
+    },
+    "Curricular units 1st sem (enrolled)": {
+      "mean": 0.003512672137004258,
+      "std": 0.004084031833196636
+    },
+    "Previous qualification": {
+      "mean": 0.002344015233676733,
+      "std": 0.003951613285113903
+    },
+    "Application mode": {
+      "mean": 0.001076838243215017,
+      "std": 0.005638249738878136
+    },
+    "Unemployment rate": {
+      "mean": 0.0008645996740684226,
+      "std": 0.0030383907614379944
+    },
+    "Daytime/evening attendance": {
+      "mean": 0.0008158067904689536,
+      "std": 0.001888297586934822
+    },
+    "Educational special needs": {
+      "mean": 8.772782807144885e-05,
+      "std": 0.0002631834842143466
+    },
+    "Curricular units 1st sem (without evaluations)": {
+      "mean": -0.00011946480257115643,
+      "std": 0.0016938097893176732
+    },
+    "Nacionality": {
+      "mean": -0.0003512770694363065,
+      "std": 0.0007346908977424803
+    }
+  }
+}

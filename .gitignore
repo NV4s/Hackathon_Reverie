@@ -1,0 +1,10 @@
+# The dataset is fetched by src/fetch_data.py, not committed.
+# See README for provenance and licensing.
+data/
+
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
