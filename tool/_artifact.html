@@ -283,6 +283,59 @@
     border-radius: 0 3px 3px 0;
   }
 
+  /* ---- Planner ---- */
+  .planner { padding: 1.25rem; display: grid; gap: 1.25rem; grid-template-columns: minmax(13rem, 1fr) 2fr; }
+  @media (max-width: 40rem) { .planner { grid-template-columns: 1fr; } }
+
+  .planner-inputs { display: flex; flex-direction: column; gap: .8rem; }
+
+  .field { display: flex; flex-direction: column; gap: .3rem; }
+  .field span {
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .field input, .field select {
+    font: inherit;
+    font-size: .95rem;
+    padding: .5rem .6rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    background: var(--panel-sunk);
+    color: var(--ink);
+  }
+  .field input:focus-visible, .field select:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .planner-output { display: flex; flex-direction: column; gap: .9rem; justify-content: center; }
+
+  .headline-figure {
+    font-family: ui-serif, Georgia, serif;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .headline-figure em { font-style: normal; color: var(--accent); }
+
+  .compare { display: grid; gap: .55rem; }
+  .compare-row { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: .7rem; align-items: center; font-size: .88rem; }
+  .compare-row span:first-child { color: var(--ink-soft); }
+  .bar { height: .7rem; border-radius: 2px; background: var(--rule); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; }
+  .bar-model i { background: var(--accent); }
+  .bar-random i { background: var(--ink-faint); }
+  .compare-row b {
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: .95rem;
+  }
+
+  .plan-note { margin: 0; font-size: .84rem; color: var(--ink-faint); }
+
   /* ---- Matrix ---- */
   .matrix-scroll { overflow-x: auto; padding: 1.25rem; }
 
@@ -369,7 +422,7 @@
       --shadow: none;
     }
 
-    .qblock, .result, .panel-note, footer, .notes { display: none; }
+    .qblock, .result, .panel-note, footer, .notes, .planner { display: none; }
 
     .wrap { max-width: none; padding: 0; gap: 1rem; }
     .panel { border: 1px solid var(--rule); box-shadow: none; break-inside: avoid; }
@@ -438,6 +491,36 @@
     </div>
   </section>
 
+  <section class="panel" aria-labelledby="plan-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="plan-title">Plan the event</h2>
+      <p class="panel-note">What the ordering is worth before anyone arrives</p>
+    </div>
+
+    <div class="planner">
+      <div class="planner-inputs">
+        <label class="field">
+          <span>People expected</span>
+          <input type="number" id="attendees" value="250" min="10" max="5000" step="10">
+        </label>
+        <label class="field">
+          <span>Test kits available</span>
+          <input type="number" id="kits" value="50" min="1" max="5000" step="5">
+        </label>
+        <label class="field">
+          <span>Who is likely to come</span>
+          <select id="crowd">
+            <option value="general">A general community crowd</option>
+            <option value="older">Mostly aged 50 and over</option>
+            <option value="lowincome">A low-income neighbourhood</option>
+            <option value="uninsured">An uninsured or underserved crowd</option>
+          </select>
+        </label>
+      </div>
+      <div class="planner-output" id="plan" aria-live="polite"></div>
+    </div>
+  </section>
+
   <section class="panel" aria-labelledby="matrix-title">
     <div class="panel-head">
       <h2 class="panel-title" id="matrix-title">The whole instrument</h2>
@@ -501,7 +584,7 @@
 </div>
 
 <script>
-  const DATA = {"generated_by":"src/export_tool.py","model":"HistGradientBoostingClassifier on GenHlth + Age","trained_on":"202944 BRFSS 2015 respondents (80% training split)","observed_rates_from":"training split only, so the reality check is out-of-sample for the tool's users","survivorship_floor":"The oldest age band inherits the score of the band below whenever the raw estimate is lower. Falling prevalence after 74 reflects survey survivorship, not falling risk.","n_cells_floored":4,"questions":["Would you say your health in general is excellent, very good, good, fair, or poor?","Which age band are you in?"],"population_prevalence":0.1393,"tier_cutoffs":[0.2,0.4,0.7],"genHlthLabels":{"1":"Excellent","2":"Very good","3":"Good","4":"Fair","5":"Poor"},"ageLabels":{"1":"18-24","2":"25-29","3":"30-34","4":"35-39","5":"40-44","6":"45-49","7":"50-54","8":"55-59","9":"60-64","10":"65-69","11":"70-74","12":"75-79","13":"80+"},"table":[{"genHlth":5,"genHlthLabel":"Poor","age":11,"ageLabel":"70-74","score":0.4522,"rawScore":0.4522,"floored":false,"observedRate":0.4472,"respondents":975,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":10,"ageLabel":"65-69","score":0.4507,"rawScore":0.4507,"floored":false,"observedRate":0.4596,"respondents":1301,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":12,"ageLabel":"75-79","score":0.4136,"rawScore":0.4136,"floored":false,"observedRate":0.4084,"respondents":759,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":13,"ageLabel":"80+","score":0.4136,"rawScore":0.339,"floored":true,"observedRate":0.333,"respondents":1021,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":9,"ageLabel":"60-64","score":0.3968,"rawScore":0.3968,"floored":false,"observedRate":0.3926,"respondents":1508,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":11,"ageLabel":"70-74","score":0.3898,"rawScore":0.3898,"floored":false,"observedRate":0.3923,"respondents":2730,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":10,"ageLabel":"65-69","score":0.3882,"rawScore":0.3882,"floored":false,"observedRate":0.3882,"respondents":3583,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":8,"ageLabel":"55-59","score":0.3874,"rawScore":0.3874,"floored":false,"observedRate":0.3819,"respondents":1461,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":7,"ageLabel":"50-54","score":0.3661,"rawScore":0.3661,"floored":false,"observedRate":0.3597,"respondents":1162,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":9,"ageLabel":"60-64","score":0.362,"rawScore":0.362,"floored":false,"observedRate":0.3608,"respondents":3645,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":6,"ageLabel":"45-49","score":0.3448,"rawScore":0.3448,"floored":false,"observedRate":0.3497,"respondents":612,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":13,"ageLabel":"80+","score":0.344,"rawScore":0.2666,"floored":true,"observedRate":0.2671,"respondents":2535,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":12,"ageLabel":"75-79","score":0.344,"rawScore":0.344,"floored":false,"observedRate":0.3464,"respondents":1963,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":5,"ageLabel":"40-44","score":0.3242,"rawScore":0.3242,"floored":false,"observedRate":0.3247,"respondents":348,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":8,"ageLabel":"55-59","score":0.3177,"rawScore":0.3177,"floored":false,"observedRate":0.3173,"respondents":3259,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":7,"ageLabel":"50-54","score":0.2897,"rawScore":0.2897,"floored":false,"observedRate":0.2895,"respondents":2501,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":11,"ageLabel":"70-74","score":0.2723,"rawScore":0.2723,"floored":false,"observedRate":0.2712,"respondents":5978,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":10,"ageLabel":"65-69","score":0.2616,"rawScore":0.2616,"floored":false,"observedRate":0.264,"respondents":7800,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":6,"ageLabel":"45-49","score":0.258,"rawScore":0.258,"floored":false,"observedRate":0.2522,"respondents":1697,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":12,"ageLabel":"75-79","score":0.2419,"rawScore":0.2419,"floored":false,"observedRate":0.2403,"respondents":4453,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":13,"ageLabel":"80+","score":0.2419,"rawScore":0.1937,"floored":true,"observedRate":0.1946,"respondents":4783,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":9,"ageLabel":"60-64","score":0.2212,"rawScore":0.2212,"floored":false,"observedRate":0.2237,"respondents":7847,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":3,"ageLabel":"30-34","score":0.2004,"rawScore":0.2004,"floored":false,"observedRate":0.1818,"respondents":143,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":4,"ageLabel":"35-39","score":0.1983,"rawScore":0.1983,"floored":false,"observedRate":0.2017,"respondents":233,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":5,"ageLabel":"40-44","score":0.1934,"rawScore":0.1934,"floored":false,"observedRate":0.2003,"respondents":1203,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":8,"ageLabel":"55-59","score":0.169,"rawScore":0.169,"floored":false,"observedRate":0.1717,"respondents":7187,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":4,"ageLabel":"35-39","score":0.16,"rawScore":0.16,"floored":false,"observedRate":0.1587,"respondents":895,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":7,"ageLabel":"50-54","score":0.1463,"rawScore":0.1463,"floored":false,"observedRate":0.1493,"respondents":5955,"tier":"Priority 2"},{"genHlth":2,"genHlthLabel":"Very good","age":13,"ageLabel":"80+","score":0.1352,"rawScore":0.1209,"floored":true,"observedRate":0.1206,"respondents":4103,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":12,"ageLabel":"75-79","score":0.1352,"rawScore":0.1352,"floored":false,"observedRate":0.1349,"respondents":3952,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":11,"ageLabel":"70-74","score":0.1349,"rawScore":0.1349,"floored":false,"observedRate":0.1363,"respondents":6258,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":3,"ageLabel":"30-34","score":0.1243,"rawScore":0.1243,"floored":false,"observedRate":0.1254,"respondents":646,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":6,"ageLabel":"45-49","score":0.1199,"rawScore":0.1199,"floored":false,"observedRate":0.1176,"respondents":4573,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":1,"ageLabel":"18-24","score":0.1135,"rawScore":0.1135,"floored":false,"observedRate":0.122,"respondents":41,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":10,"ageLabel":"65-69","score":0.1115,"rawScore":0.1115,"floored":false,"observedRate":0.1129,"respondents":8885,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":5,"ageLabel":"40-44","score":0.0986,"rawScore":0.0986,"floored":false,"observedRate":0.0983,"respondents":3674,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":2,"ageLabel":"25-29","score":0.094,"rawScore":0.094,"floored":false,"observedRate":0.097,"respondents":402,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":9,"ageLabel":"60-64","score":0.084,"rawScore":0.084,"floored":false,"observedRate":0.0837,"respondents":9114,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":13,"ageLabel":"80+","score":0.0819,"rawScore":0.0819,"floored":false,"observedRate":0.0811,"respondents":1516,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":2,"ageLabel":"25-29","score":0.0795,"rawScore":0.0795,"floored":false,"observedRate":0.0714,"respondents":56,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":12,"ageLabel":"75-79","score":0.0657,"rawScore":0.0657,"floored":false,"observedRate":0.0651,"respondents":1598,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":1,"ageLabel":"18-24","score":0.0655,"rawScore":0.0655,"floored":false,"observedRate":0.059,"respondents":288,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":8,"ageLabel":"55-59","score":0.0633,"rawScore":0.0633,"floored":false,"observedRate":0.0636,"respondents":8596,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":4,"ageLabel":"35-39","score":0.0589,"rawScore":0.0589,"floored":false,"observedRate":0.0582,"respondents":3127,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":11,"ageLabel":"70-74","score":0.0568,"rawScore":0.0568,"floored":false,"observedRate":0.0555,"respondents":2848,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":7,"ageLabel":"50-54","score":0.0537,"rawScore":0.0537,"floored":false,"observedRate":0.0526,"respondents":7489,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":10,"ageLabel":"65-69","score":0.0451,"rawScore":0.0451,"floored":false,"observedRate":0.0457,"respondents":4110,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":6,"ageLabel":"45-49","score":0.0349,"rawScore":0.0349,"floored":false,"observedRate":0.0343,"respondents":5750,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":3,"ageLabel":"30-34","score":0.0327,"rawScore":0.0327,"floored":false,"observedRate":0.0357,"respondents":2408,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":2,"ageLabel":"25-29","score":0.0281,"rawScore":0.0281,"floored":false,"observedRate":0.0288,"respondents":1597,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":9,"ageLabel":"60-64","score":0.0261,"rawScore":0.0261,"floored":false,"observedRate":0.0262,"respondents":4423,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":5,"ageLabel":"40-44","score":0.0249,"rawScore":0.0249,"floored":false,"observedRate":0.0241,"respondents":4860,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":4,"ageLabel":"35-39","score":0.0189,"rawScore":0.0189,"floored":false,"observedRate":0.0183,"respondents":4323,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":8,"ageLabel":"55-59","score":0.0177,"rawScore":0.0177,"floored":false,"observedRate":0.0182,"respondents":4274,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":3,"ageLabel":"30-34","score":0.0167,"rawScore":0.0167,"floored":false,"observedRate":0.0157,"respondents":3509,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":1,"ageLabel":"18-24","score":0.0149,"rawScore":0.0149,"floored":false,"observedRate":0.015,"respondents":1200,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":7,"ageLabel":"50-54","score":0.0143,"rawScore":0.0143,"floored":false,"observedRate":0.0145,"respondents":4001,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":6,"ageLabel":"45-49","score":0.0117,"rawScore":0.0117,"floored":false,"observedRate":0.0103,"respondents":3300,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":1,"ageLabel":"18-24","score":0.0104,"rawScore":0.0104,"floored":false,"observedRate":0.0104,"respondents":1825,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":2,"ageLabel":"25-29","score":0.0082,"rawScore":0.0082,"floored":false,"observedRate":0.0077,"respondents":2469,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":4,"ageLabel":"35-39","score":0.0081,"rawScore":0.0081,"floored":false,"observedRate":0.0085,"respondents":2470,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":5,"ageLabel":"40-44","score":0.0063,"rawScore":0.0063,"floored":false,"observedRate":0.0063,"respondents":2859,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":1,"ageLabel":"18-24","score":0.0049,"rawScore":0.0049,"floored":false,"observedRate":0.0044,"respondents":1139,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":3,"ageLabel":"30-34","score":0.0032,"rawScore":0.0032,"floored":false,"observedRate":0.0028,"respondents":2175,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":2,"ageLabel":"25-29","score":0.0023,"rawScore":0.0023,"floored":false,"observedRate":0.0019,"respondents":1549,"tier":"Priority 4"}]};
+  const DATA = {"generated_by":"src/export_tool.py","model":"HistGradientBoostingClassifier on GenHlth + Age","trained_on":"202944 BRFSS 2015 respondents (80% training split)","observed_rates_from":"training split only, so the reality check shown beside each estimate is not partly in-sample","survivorship_floor":"The oldest age band inherits the score of the band below whenever the raw estimate is lower. Falling prevalence after 74 reflects survey survivorship, not falling risk.","n_cells_floored":4,"questions":["Would you say your health in general is excellent, very good, good, fair, or poor?","Which age band are you in?"],"population_prevalence":0.1393,"tier_cutoffs":[0.2,0.4,0.7],"genHlthLabels":{"1":"Excellent","2":"Very good","3":"Good","4":"Fair","5":"Poor"},"ageLabels":{"1":"18-24","2":"25-29","3":"30-34","4":"35-39","5":"40-44","6":"45-49","7":"50-54","8":"55-59","9":"60-64","10":"65-69","11":"70-74","12":"75-79","13":"80+"},"table":[{"genHlth":5,"genHlthLabel":"Poor","age":11,"ageLabel":"70-74","score":0.4522,"rawScore":0.4522,"floored":false,"observedRate":0.4472,"respondents":975,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":10,"ageLabel":"65-69","score":0.4507,"rawScore":0.4507,"floored":false,"observedRate":0.4596,"respondents":1301,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":12,"ageLabel":"75-79","score":0.4136,"rawScore":0.4136,"floored":false,"observedRate":0.4084,"respondents":759,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":13,"ageLabel":"80+","score":0.4136,"rawScore":0.339,"floored":true,"observedRate":0.333,"respondents":1021,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":9,"ageLabel":"60-64","score":0.3968,"rawScore":0.3968,"floored":false,"observedRate":0.3926,"respondents":1508,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":11,"ageLabel":"70-74","score":0.3898,"rawScore":0.3898,"floored":false,"observedRate":0.3923,"respondents":2730,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":10,"ageLabel":"65-69","score":0.3882,"rawScore":0.3882,"floored":false,"observedRate":0.3882,"respondents":3583,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":8,"ageLabel":"55-59","score":0.3874,"rawScore":0.3874,"floored":false,"observedRate":0.3819,"respondents":1461,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":7,"ageLabel":"50-54","score":0.3661,"rawScore":0.3661,"floored":false,"observedRate":0.3597,"respondents":1162,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":9,"ageLabel":"60-64","score":0.362,"rawScore":0.362,"floored":false,"observedRate":0.3608,"respondents":3645,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":6,"ageLabel":"45-49","score":0.3448,"rawScore":0.3448,"floored":false,"observedRate":0.3497,"respondents":612,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":13,"ageLabel":"80+","score":0.344,"rawScore":0.2666,"floored":true,"observedRate":0.2671,"respondents":2535,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":12,"ageLabel":"75-79","score":0.344,"rawScore":0.344,"floored":false,"observedRate":0.3464,"respondents":1963,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":5,"ageLabel":"40-44","score":0.3242,"rawScore":0.3242,"floored":false,"observedRate":0.3247,"respondents":348,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":8,"ageLabel":"55-59","score":0.3177,"rawScore":0.3177,"floored":false,"observedRate":0.3173,"respondents":3259,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":7,"ageLabel":"50-54","score":0.2897,"rawScore":0.2897,"floored":false,"observedRate":0.2895,"respondents":2501,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":11,"ageLabel":"70-74","score":0.2723,"rawScore":0.2723,"floored":false,"observedRate":0.2712,"respondents":5978,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":10,"ageLabel":"65-69","score":0.2616,"rawScore":0.2616,"floored":false,"observedRate":0.264,"respondents":7800,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":6,"ageLabel":"45-49","score":0.258,"rawScore":0.258,"floored":false,"observedRate":0.2522,"respondents":1697,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":12,"ageLabel":"75-79","score":0.2419,"rawScore":0.2419,"floored":false,"observedRate":0.2403,"respondents":4453,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":13,"ageLabel":"80+","score":0.2419,"rawScore":0.1937,"floored":true,"observedRate":0.1946,"respondents":4783,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":9,"ageLabel":"60-64","score":0.2212,"rawScore":0.2212,"floored":false,"observedRate":0.2237,"respondents":7847,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":3,"ageLabel":"30-34","score":0.2004,"rawScore":0.2004,"floored":false,"observedRate":0.1818,"respondents":143,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":4,"ageLabel":"35-39","score":0.1983,"rawScore":0.1983,"floored":false,"observedRate":0.2017,"respondents":233,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":5,"ageLabel":"40-44","score":0.1934,"rawScore":0.1934,"floored":false,"observedRate":0.2003,"respondents":1203,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":8,"ageLabel":"55-59","score":0.169,"rawScore":0.169,"floored":false,"observedRate":0.1717,"respondents":7187,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":4,"ageLabel":"35-39","score":0.16,"rawScore":0.16,"floored":false,"observedRate":0.1587,"respondents":895,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":7,"ageLabel":"50-54","score":0.1463,"rawScore":0.1463,"floored":false,"observedRate":0.1493,"respondents":5955,"tier":"Priority 2"},{"genHlth":2,"genHlthLabel":"Very good","age":13,"ageLabel":"80+","score":0.1352,"rawScore":0.1209,"floored":true,"observedRate":0.1206,"respondents":4103,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":12,"ageLabel":"75-79","score":0.1352,"rawScore":0.1352,"floored":false,"observedRate":0.1349,"respondents":3952,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":11,"ageLabel":"70-74","score":0.1349,"rawScore":0.1349,"floored":false,"observedRate":0.1363,"respondents":6258,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":3,"ageLabel":"30-34","score":0.1243,"rawScore":0.1243,"floored":false,"observedRate":0.1254,"respondents":646,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":6,"ageLabel":"45-49","score":0.1199,"rawScore":0.1199,"floored":false,"observedRate":0.1176,"respondents":4573,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":1,"ageLabel":"18-24","score":0.1135,"rawScore":0.1135,"floored":false,"observedRate":0.122,"respondents":41,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":10,"ageLabel":"65-69","score":0.1115,"rawScore":0.1115,"floored":false,"observedRate":0.1129,"respondents":8885,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":5,"ageLabel":"40-44","score":0.0986,"rawScore":0.0986,"floored":false,"observedRate":0.0983,"respondents":3674,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":2,"ageLabel":"25-29","score":0.094,"rawScore":0.094,"floored":false,"observedRate":0.097,"respondents":402,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":9,"ageLabel":"60-64","score":0.084,"rawScore":0.084,"floored":false,"observedRate":0.0837,"respondents":9114,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":13,"ageLabel":"80+","score":0.0819,"rawScore":0.0819,"floored":false,"observedRate":0.0811,"respondents":1516,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":2,"ageLabel":"25-29","score":0.0795,"rawScore":0.0795,"floored":false,"observedRate":0.0714,"respondents":56,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":12,"ageLabel":"75-79","score":0.0657,"rawScore":0.0657,"floored":false,"observedRate":0.0651,"respondents":1598,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":1,"ageLabel":"18-24","score":0.0655,"rawScore":0.0655,"floored":false,"observedRate":0.059,"respondents":288,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":8,"ageLabel":"55-59","score":0.0633,"rawScore":0.0633,"floored":false,"observedRate":0.0636,"respondents":8596,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":4,"ageLabel":"35-39","score":0.0589,"rawScore":0.0589,"floored":false,"observedRate":0.0582,"respondents":3127,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":11,"ageLabel":"70-74","score":0.0568,"rawScore":0.0568,"floored":false,"observedRate":0.0555,"respondents":2848,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":7,"ageLabel":"50-54","score":0.0537,"rawScore":0.0537,"floored":false,"observedRate":0.0526,"respondents":7489,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":10,"ageLabel":"65-69","score":0.0451,"rawScore":0.0451,"floored":false,"observedRate":0.0457,"respondents":4110,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":6,"ageLabel":"45-49","score":0.0349,"rawScore":0.0349,"floored":false,"observedRate":0.0343,"respondents":5750,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":3,"ageLabel":"30-34","score":0.0327,"rawScore":0.0327,"floored":false,"observedRate":0.0357,"respondents":2408,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":2,"ageLabel":"25-29","score":0.0281,"rawScore":0.0281,"floored":false,"observedRate":0.0288,"respondents":1597,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":9,"ageLabel":"60-64","score":0.0261,"rawScore":0.0261,"floored":false,"observedRate":0.0262,"respondents":4423,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":5,"ageLabel":"40-44","score":0.0249,"rawScore":0.0249,"floored":false,"observedRate":0.0241,"respondents":4860,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":4,"ageLabel":"35-39","score":0.0189,"rawScore":0.0189,"floored":false,"observedRate":0.0183,"respondents":4323,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":8,"ageLabel":"55-59","score":0.0177,"rawScore":0.0177,"floored":false,"observedRate":0.0182,"respondents":4274,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":3,"ageLabel":"30-34","score":0.0167,"rawScore":0.0167,"floored":false,"observedRate":0.0157,"respondents":3509,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":1,"ageLabel":"18-24","score":0.0149,"rawScore":0.0149,"floored":false,"observedRate":0.015,"respondents":1200,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":7,"ageLabel":"50-54","score":0.0143,"rawScore":0.0143,"floored":false,"observedRate":0.0145,"respondents":4001,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":6,"ageLabel":"45-49","score":0.0117,"rawScore":0.0117,"floored":false,"observedRate":0.0103,"respondents":3300,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":1,"ageLabel":"18-24","score":0.0104,"rawScore":0.0104,"floored":false,"observedRate":0.0104,"respondents":1825,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":2,"ageLabel":"25-29","score":0.0082,"rawScore":0.0082,"floored":false,"observedRate":0.0077,"respondents":2469,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":4,"ageLabel":"35-39","score":0.0081,"rawScore":0.0081,"floored":false,"observedRate":0.0085,"respondents":2470,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":5,"ageLabel":"40-44","score":0.0063,"rawScore":0.0063,"floored":false,"observedRate":0.0063,"respondents":2859,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":1,"ageLabel":"18-24","score":0.0049,"rawScore":0.0049,"floored":false,"observedRate":0.0044,"respondents":1139,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":3,"ageLabel":"30-34","score":0.0032,"rawScore":0.0032,"floored":false,"observedRate":0.0028,"respondents":2175,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":2,"ageLabel":"25-29","score":0.0023,"rawScore":0.0023,"floored":false,"observedRate":0.0019,"respondents":1549,"tier":"Priority 4"}],"yield_curves":{"general":{"label":"A general community crowd","n":50736,"prevalence":0.1393,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0577,0.1129,0.1686,0.222,0.2747,0.3189,0.3589,0.3964,0.4334,0.4706,0.5083,0.5432,0.578,0.6114,0.64,0.6681,0.6909,0.7157,0.7359,0.7537,0.7738,0.7922,0.8102,0.8261,0.8435,0.8594,0.8727,0.8833,0.8932,0.908,0.9167,0.9239,0.9346,0.9438,0.9511,0.9595,0.9649,0.9703,0.9747,0.9785,0.9816,0.9853,0.9894,0.9908,0.9935,0.9949,0.9972,0.9982,0.9996,1.0]},"older":{"label":"Mostly aged 50 and over","n":35887,"prevalence":0.175,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0467,0.0916,0.1355,0.1803,0.2226,0.2641,0.3071,0.3421,0.3762,0.4045,0.434,0.4673,0.4964,0.5243,0.5544,0.5811,0.6093,0.6361,0.6635,0.6872,0.7078,0.7267,0.7471,0.7617,0.7791,0.7936,0.8092,0.8245,0.8395,0.8524,0.8664,0.8788,0.895,0.9059,0.9143,0.9232,0.9331,0.9422,0.9489,0.9559,0.9611,0.9675,0.9748,0.9825,0.9877,0.9916,0.9949,0.9968,0.9981,1.0]},"lowincome":{"label":"A low-income neighbourhood","n":11418,"prevalence":0.2268,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0351,0.0734,0.1116,0.1448,0.1764,0.2154,0.2479,0.2803,0.3151,0.3506,0.388,0.4139,0.4375,0.4656,0.4958,0.5236,0.5521,0.5772,0.5996,0.6266,0.651,0.6761,0.7019,0.7309,0.7506,0.7672,0.7884,0.8093,0.8255,0.8417,0.856,0.8718,0.8834,0.8954,0.9104,0.9232,0.9332,0.9413,0.9463,0.956,0.9664,0.9749,0.9815,0.9873,0.9888,0.9938,0.9942,0.9965,1.0,1.0]},"uninsured":{"label":"An uninsured or underserved crowd","n":5791,"prevalence":0.1532,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0552,0.1082,0.1623,0.1973,0.2379,0.283,0.3303,0.3664,0.4081,0.4431,0.4758,0.5152,0.5513,0.584,0.6077,0.6471,0.6742,0.7024,0.7306,0.7441,0.7689,0.7892,0.8072,0.8253,0.8501,0.8647,0.8828,0.8895,0.903,0.9132,0.9222,0.9301,0.9324,0.947,0.9628,0.9684,0.9741,0.9763,0.9808,0.9853,0.9899,0.991,0.991,0.9921,0.9932,0.9955,0.9966,0.9966,1.0,1.0]}},"yield_curves_note":"Measured with this same two-question model on held-out test rows, split into crowd profiles. Not simulated."};
 
   const TIER_COPY = {
     "Priority 1": {
@@ -678,6 +761,85 @@
     `;
   }
 
+  // ---- Event planner ----------------------------------------------------
+  // Every figure here is read off a yield curve measured on held-out test
+  // rows with this same two-question model. Nothing is simulated.
+
+  function curveFor(profile) {
+    const curves = DATA.yield_curves || {};
+    return curves[profile] || curves.general;
+  }
+
+  function shareFoundAt(curve, capacity) {
+    if (!curve) return null;
+    const { capacities, share_found: shares } = curve;
+
+    if (capacity <= capacities[0]) return shares[0] * (capacity / capacities[0]);
+    if (capacity >= capacities[capacities.length - 1]) return shares[shares.length - 1];
+
+    for (let i = 1; i < capacities.length; i++) {
+      if (capacity <= capacities[i]) {
+        const span = capacities[i] - capacities[i - 1];
+        const t = (capacity - capacities[i - 1]) / span;
+        return shares[i - 1] + t * (shares[i] - shares[i - 1]);
+      }
+    }
+    return shares[shares.length - 1];
+  }
+
+  function renderPlan() {
+    const panel = document.getElementById("plan");
+    const attendees = Math.max(1, Number(document.getElementById("attendees").value) || 0);
+    const kits = Math.max(1, Number(document.getElementById("kits").value) || 0);
+    const profile = document.getElementById("crowd").value;
+
+    const curve = curveFor(profile);
+    if (!curve) {
+      panel.innerHTML = '<p class="plan-note">No measured curve available.</p>';
+      return;
+    }
+
+    const capacity = Math.min(1, kits / attendees);
+    const expectedCases = attendees * curve.prevalence;
+    const foundByModel = expectedCases * shareFoundAt(curve, capacity);
+    // Testing a random c share of the queue finds a random c share of cases.
+    const foundByRandom = expectedCases * capacity;
+    const extra = foundByModel - foundByRandom;
+
+    const scale = Math.max(foundByModel, foundByRandom, 1);
+    const pctOf = v => `${(v / scale) * 100}%`;
+
+    panel.innerHTML = `
+      <p class="headline-figure">
+        Expect to find <em>${Math.round(foundByModel)}</em> of the
+        ${Math.round(expectedCases)} people with diabetes in that queue.
+      </p>
+      <div class="compare">
+        <div class="compare-row">
+          <span>Using the card</span>
+          <span class="bar bar-model"><i style="width:${pctOf(foundByModel)}"></i></span>
+          <b>${Math.round(foundByModel)}</b>
+        </div>
+        <div class="compare-row">
+          <span>First come, first served</span>
+          <span class="bar bar-random"><i style="width:${pctOf(foundByRandom)}"></i></span>
+          <b>${Math.round(foundByRandom)}</b>
+        </div>
+      </div>
+      <p class="plan-note">
+        ${kits} kits across ${attendees} people is ${(capacity * 100).toFixed(0)}% capacity.
+        That is <strong>${Math.round(extra)} more ${Math.round(extra) === 1 ? "person" : "people"}</strong>
+        found for the same number of kits. Based on ${curve.n.toLocaleString()} held-out
+        survey respondents matching this profile, whose diabetes rate is
+        ${pct(curve.prevalence)}.
+      </p>
+    `;
+  }
+
+  ["attendees", "kits", "crowd"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderPlan);
+  });
+
   buildOptions(
     document.getElementById("health-options"),
     healthKeys, DATA.genHlthLabels, "health",
@@ -691,4 +853,5 @@
   buildMatrix();
   buildLegend();
   render();
+  renderPlan();
 </script>

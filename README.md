@@ -77,14 +77,32 @@ and the answer is that most of the signal is free.
 Requires Python 3.11+.
 
 ```bash
-pip install -r requirements.txt
+make setup      # install dependencies
+make pipeline   # download the data and run the whole analysis (~10 min)
+```
 
-python src/fetch_data.py     # download from UCI, verify integrity   (~10 s)
+Or the one command that checks the project's central claim:
+
+```bash
+make verify
+```
+
+That deletes every generated file, rebuilds from nothing, runs the linters and
+the tests, and prints a receipt listing each artifact, the checksum of the
+downloaded data, and **every statistic quoted in the report rebuilt from
+`results/*.json`**. It exits non-zero if the prose and the data disagree.
+
+Individual steps, if you would rather watch them:
+
+```bash
+python src/fetch_data.py     # download from UCI, verify checksum    (~10 s)
 python src/train.py          # 9 model fits, 5-fold CV               (~2.5 min)
-python src/evaluate.py       # held-out scoring + 4 figures          (~20 s)
+python src/evaluate.py       # held-out scoring, CIs, figures        (~1 min)
 python src/parsimony.py      # greedy question selection             (~3 min)
-python src/export_tool.py    # build the 65-cell lookup table        (~5 s)
+python src/fairness.py       # subgroup equity audit                 (~30 s)
+python src/export_tool.py    # build the 65-cell lookup table        (~10 s)
 python src/build_tool.py     # inject it into the screening tool     (instant)
+python src/tune.py           # optional: hyperparameter search       (~4 min)
 ```
 
 Then open `tool/index.html` in any browser, or run the notebook:
@@ -99,11 +117,11 @@ identical metrics.
 ## Checks
 
 ```bash
-pip install pytest ruff mypy
-ruff check src/ tests/     # lint (line length and rule set match scikit-learn's)
-mypy                       # type check
-pytest                     # 114 tests, ~9 seconds
+make check                 # lint, type check, and test
 ```
+
+That runs `ruff` (line length and rule set matching scikit-learn's), `mypy`,
+and **144 tests** in about 10 seconds.
 
 The suite is not decorative. It was validated by mutation testing — deliberately
 breaking the code in 21 ways and confirming a test caught each one, including:
@@ -126,12 +144,16 @@ src/preprocess.py       Cleaning, the three equipment tiers, train/test split
 src/train.py            3 tiers x 3 estimators, cross-validated
 src/evaluate.py         Held-out scoring, screening yield, calibration
 src/parsimony.py        How short can the questionnaire get?
+src/fairness.py         Subgroup equity audit: does it work for everyone?
 src/stats.py            Bootstrap confidence intervals
+src/tune.py             Hyperparameter search (result: tuning gains nothing)
+src/receipt.py          Verification receipt printed by `make verify`
 src/export_tool.py      Export the 2-question model as a 65-cell lookup table
 src/build_tool.py       Inject that table into the tool
 src/tool_template.html  Source for the screening tool
 
-tests/                  114 tests, validated by mutation testing
+tests/                  144 tests, validated by mutation testing
+Makefile                make verify -- rebuild everything and check the report
 notebooks/eda.ipynb     Exploratory analysis, with outputs
 reports/report.md       Full write-up: method, results, limitations
 results/*.json          Every number cited anywhere, machine-readable

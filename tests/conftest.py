@@ -33,13 +33,42 @@ def dataset():
 
 
 @pytest.fixture(scope="session")
+def results_fairness():
+    """The equity audit, or a skip if it has not been run."""
+    import json
+
+    path = ROOT / "results" / "fairness.json"
+    if not path.exists():
+        pytest.skip("results/fairness.json missing -- run `python src/fairness.py`")
+    return json.loads(path.read_text())
+
+
+@pytest.fixture(scope="session")
+def results_tuning():
+    """The hyperparameter search, or a skip if it has not been run."""
+    import json
+
+    path = ROOT / "results" / "tuning.json"
+    if not path.exists():
+        pytest.skip("results/tuning.json missing -- run `python src/tune.py`")
+    return json.loads(path.read_text())
+
+
+@pytest.fixture(scope="session")
 def results():
     """The generated results files, or a skip if the pipeline has not been run."""
     import json
 
     paths = {
         name: ROOT / "results" / f"{name}.json"
-        for name in ("cv_results", "test_results", "parsimony_results", "lookup_table")
+        for name in (
+            "cv_results",
+            "test_results",
+            "parsimony_results",
+            "fairness",
+            "tuning",
+            "lookup_table",
+        )
     }
     missing = [p.name for p in paths.values() if not p.exists()]
     if missing:

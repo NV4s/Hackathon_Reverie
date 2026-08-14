@@ -1,0 +1,66 @@
+# Override if your interpreter is named differently: make PYTHON=python3.11 verify
+PYTHON ?= python3
+
+# Run pytest through the interpreter rather than the bare `pytest` on PATH.
+# A machine with more than one Python will often have a `pytest` belonging to
+# a different one, which then cannot import this project's dependencies.
+PYTEST := $(PYTHON) -m pytest
+
+.PHONY: help setup data pipeline tune check verify clean
+
+help:
+	@echo "Two Questions and a Clipboard -- ReverieHacks 2026 Datathon"
+	@echo
+	@echo "  make setup      install dependencies"
+	@echo "  make data       download the dataset from UCI and verify its checksum"
+	@echo "  make pipeline   run the full analysis (~15 min)"
+	@echo "  make check      lint, type check, and run the test suite"
+	@echo "  make verify     everything, from nothing, then print a receipt"
+	@echo
+	@echo "  'make verify' is the one that matters: it deletes every generated"
+	@echo "  file, rebuilds them, and confirms the report still matches."
+
+setup:
+	$(PYTHON) -m pip install -r requirements.txt
+	$(PYTHON) -m pip install pytest ruff mypy
+
+data:
+	$(PYTHON) src/fetch_data.py
+
+pipeline: data
+	$(PYTHON) src/train.py
+	$(PYTHON) src/evaluate.py
+	$(PYTHON) src/parsimony.py
+	$(PYTHON) src/fairness.py
+	$(PYTHON) src/tune.py
+	$(PYTHON) src/export_tool.py
+	$(PYTHON) src/build_tool.py
+
+tune:
+	$(PYTHON) src/tune.py
+
+check:
+	ruff check src/ tests/
+	mypy
+	$(PYTEST)
+
+# The claim this project makes about itself is that every published number is
+# reproducible and that the prose cannot drift from the data. This target is
+# how a judge checks that claim without taking anyone's word for it.
+verify:
+	@echo "=== Deleting every generated artifact ==="
+	rm -rf data figures results tool
+	@echo
+	@echo "=== Rebuilding from nothing ==="
+	$(MAKE) pipeline
+	@echo
+	@echo "=== Lint, types, tests ==="
+	$(MAKE) check
+	@echo
+	@echo "=== Receipt ==="
+	$(PYTHON) src/receipt.py
+
+clean:
+	rm -rf data figures results tool
+	find . -name __pycache__ -type d -exec rm -rf {} +
+	rm -rf .pytest_cache .mypy_cache .ruff_cache

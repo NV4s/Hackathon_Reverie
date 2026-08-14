@@ -109,6 +109,11 @@ def screening_yield(probs, actual, capacities=CAPACITIES):
                 "positive_rate_among_tested": round(found / n_tested, 4),
                 "cases_found_if_random": round(expected_random, 1),
                 "lift_vs_random": round(found / expected_random, 3),
+                # The unit a programme actually budgets in: how many kits does
+                # it cost to find one case? Multiply by the price of a kit to
+                # get cost per case detected, whatever that price happens to be.
+                "kits_per_case_found": round(n_tested / found, 2) if found else None,
+                "kits_per_case_if_random": round(1 / prevalence, 2),
             }
         )
     return rows

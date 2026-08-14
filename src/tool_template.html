@@ -283,6 +283,59 @@
     border-radius: 0 3px 3px 0;
   }
 
+  /* ---- Planner ---- */
+  .planner { padding: 1.25rem; display: grid; gap: 1.25rem; grid-template-columns: minmax(13rem, 1fr) 2fr; }
+  @media (max-width: 40rem) { .planner { grid-template-columns: 1fr; } }
+
+  .planner-inputs { display: flex; flex-direction: column; gap: .8rem; }
+
+  .field { display: flex; flex-direction: column; gap: .3rem; }
+  .field span {
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .field input, .field select {
+    font: inherit;
+    font-size: .95rem;
+    padding: .5rem .6rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    background: var(--panel-sunk);
+    color: var(--ink);
+  }
+  .field input:focus-visible, .field select:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .planner-output { display: flex; flex-direction: column; gap: .9rem; justify-content: center; }
+
+  .headline-figure {
+    font-family: ui-serif, Georgia, serif;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .headline-figure em { font-style: normal; color: var(--accent); }
+
+  .compare { display: grid; gap: .55rem; }
+  .compare-row { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: .7rem; align-items: center; font-size: .88rem; }
+  .compare-row span:first-child { color: var(--ink-soft); }
+  .bar { height: .7rem; border-radius: 2px; background: var(--rule); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; }
+  .bar-model i { background: var(--accent); }
+  .bar-random i { background: var(--ink-faint); }
+  .compare-row b {
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: .95rem;
+  }
+
+  .plan-note { margin: 0; font-size: .84rem; color: var(--ink-faint); }
+
   /* ---- Matrix ---- */
   .matrix-scroll { overflow-x: auto; padding: 1.25rem; }
 
@@ -369,7 +422,7 @@
       --shadow: none;
     }
 
-    .qblock, .result, .panel-note, footer, .notes { display: none; }
+    .qblock, .result, .panel-note, footer, .notes, .planner { display: none; }
 
     .wrap { max-width: none; padding: 0; gap: 1rem; }
     .panel { border: 1px solid var(--rule); box-shadow: none; break-inside: avoid; }
@@ -435,6 +488,36 @@
     </div>
     <div class="result" id="result" aria-live="polite">
       <p class="result-empty">Answer both questions to see where this person falls in the queue.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="plan-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="plan-title">Plan the event</h2>
+      <p class="panel-note">What the ordering is worth before anyone arrives</p>
+    </div>
+
+    <div class="planner">
+      <div class="planner-inputs">
+        <label class="field">
+          <span>People expected</span>
+          <input type="number" id="attendees" value="250" min="10" max="5000" step="10">
+        </label>
+        <label class="field">
+          <span>Test kits available</span>
+          <input type="number" id="kits" value="50" min="1" max="5000" step="5">
+        </label>
+        <label class="field">
+          <span>Who is likely to come</span>
+          <select id="crowd">
+            <option value="general">A general community crowd</option>
+            <option value="older">Mostly aged 50 and over</option>
+            <option value="lowincome">A low-income neighbourhood</option>
+            <option value="uninsured">An uninsured or underserved crowd</option>
+          </select>
+        </label>
+      </div>
+      <div class="planner-output" id="plan" aria-live="polite"></div>
     </div>
   </section>
 
@@ -678,6 +761,85 @@
     `;
   }
 
+  // ---- Event planner ----------------------------------------------------
+  // Every figure here is read off a yield curve measured on held-out test
+  // rows with this same two-question model. Nothing is simulated.
+
+  function curveFor(profile) {
+    const curves = DATA.yield_curves || {};
+    return curves[profile] || curves.general;
+  }
+
+  function shareFoundAt(curve, capacity) {
+    if (!curve) return null;
+    const { capacities, share_found: shares } = curve;
+
+    if (capacity <= capacities[0]) return shares[0] * (capacity / capacities[0]);
+    if (capacity >= capacities[capacities.length - 1]) return shares[shares.length - 1];
+
+    for (let i = 1; i < capacities.length; i++) {
+      if (capacity <= capacities[i]) {
+        const span = capacities[i] - capacities[i - 1];
+        const t = (capacity - capacities[i - 1]) / span;
+        return shares[i - 1] + t * (shares[i] - shares[i - 1]);
+      }
+    }
+    return shares[shares.length - 1];
+  }
+
+  function renderPlan() {
+    const panel = document.getElementById("plan");
+    const attendees = Math.max(1, Number(document.getElementById("attendees").value) || 0);
+    const kits = Math.max(1, Number(document.getElementById("kits").value) || 0);
+    const profile = document.getElementById("crowd").value;
+
+    const curve = curveFor(profile);
+    if (!curve) {
+      panel.innerHTML = '<p class="plan-note">No measured curve available.</p>';
+      return;
+    }
+
+    const capacity = Math.min(1, kits / attendees);
+    const expectedCases = attendees * curve.prevalence;
+    const foundByModel = expectedCases * shareFoundAt(curve, capacity);
+    // Testing a random c share of the queue finds a random c share of cases.
+    const foundByRandom = expectedCases * capacity;
+    const extra = foundByModel - foundByRandom;
+
+    const scale = Math.max(foundByModel, foundByRandom, 1);
+    const pctOf = v => `${(v / scale) * 100}%`;
+
+    panel.innerHTML = `
+      <p class="headline-figure">
+        Expect to find <em>${Math.round(foundByModel)}</em> of the
+        ${Math.round(expectedCases)} people with diabetes in that queue.
+      </p>
+      <div class="compare">
+        <div class="compare-row">
+          <span>Using the card</span>
+          <span class="bar bar-model"><i style="width:${pctOf(foundByModel)}"></i></span>
+          <b>${Math.round(foundByModel)}</b>
+        </div>
+        <div class="compare-row">
+          <span>First come, first served</span>
+          <span class="bar bar-random"><i style="width:${pctOf(foundByRandom)}"></i></span>
+          <b>${Math.round(foundByRandom)}</b>
+        </div>
+      </div>
+      <p class="plan-note">
+        ${kits} kits across ${attendees} people is ${(capacity * 100).toFixed(0)}% capacity.
+        That is <strong>${Math.round(extra)} more ${Math.round(extra) === 1 ? "person" : "people"}</strong>
+        found for the same number of kits. Based on ${curve.n.toLocaleString()} held-out
+        survey respondents matching this profile, whose diabetes rate is
+        ${pct(curve.prevalence)}.
+      </p>
+    `;
+  }
+
+  ["attendees", "kits", "crowd"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderPlan);
+  });
+
   buildOptions(
     document.getElementById("health-options"),
     healthKeys, DATA.genHlthLabels, "health",
@@ -691,4 +853,5 @@
   buildMatrix();
   buildLegend();
   render();
+  renderPlan();
 </script>

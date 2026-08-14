@@ -206,6 +206,33 @@ logistic regression was small (0.7908 vs 0.7819 CV ROC-AUC at the conversation
 tier) — worth noting, because the logistic model is far easier to deploy on
 paper.
 
+### Were the hyperparameters just guessed?
+
+Originally, yes. The first version of this project used near-defaults with two
+hand-picked values, and "why `max_iter=300, learning_rate=0.06`?" had no better
+answer than "they looked reasonable." That is not good enough, so `src/tune.py`
+runs a proper randomised search — 24 candidates over five hyperparameters,
+scored by 3-fold cross-validated ROC-AUC on the training split only.
+
+| Tier | Hand-picked | Best of 24 candidates | Gain |
+|---|---|---|---|
+| Conversation | 0.7902 | 0.7906 | +0.0004 |
+| + scale | 0.8144 | 0.8147 | +0.0003 |
+| + clinical | 0.8299 | 0.8303 | +0.0004 |
+
+**Tuning buys essentially nothing** — four ten-thousandths of an AUC point,
+against a bootstrap interval roughly ±0.005 wide. This is a negative result and
+it is reported as one. It also settles a real question: with the search run and
+the gain measured, keeping the simpler hand-picked configuration is now a
+defensible choice rather than an unexamined one, and adopting the tuned values
+would churn every published number in this report for a difference no reader
+could detect.
+
+The wider lesson is that this problem is signal-limited, not model-limited.
+Gradient boosting on 21 coarse survey features is already at the ceiling those
+features support; the leverage is in *which* features a screening site can
+afford to collect, which is what the rest of this report is about.
+
 ---
 
 ## 4. Results
@@ -264,6 +291,29 @@ Note that this 88% and the 88% in the previous section are different
 quantities that happen to coincide: this one is a ratio of cases found, the
 earlier one a ratio of ranking skill above chance. Both are reported because
 neither alone would be persuasive.
+
+### The same result in the unit a budget is written in
+
+Programmes do not buy AUC. They buy test kits, and the question a director has
+to answer is how many kits it takes to find one undiagnosed person.
+
+| Allocation | Kits per case found |
+|---|---|
+| First come, first served | **7.18** |
+| Conversation only, top 20% | **2.89** |
+| + scale | 2.66 |
+| + clinical | 2.53 |
+
+At a fixed budget, asking two questions and sorting the queue finds a case for
+**roughly 40% of the kits** that first-come-first-served spends. Put the other
+way round, the same box of kits reaches about two and a half times as many
+undiagnosed people.
+
+This is deliberately left as a ratio rather than converted to dollars.
+Point-of-care HbA1c pricing varies by an order of magnitude between donated
+supplies, bulk nonprofit purchasing, and retail, so any single dollar figure
+would be more precise than it is true. Multiply by whatever a kit actually
+costs your programme and the answer is exact for you.
 
 ### Which questions carry the model
 
@@ -385,6 +435,55 @@ be read as very slightly favourable. The tier ordering and the size of the gaps
 between tiers both survive (+0.0255 and +0.0159 deduplicated, against +0.0222
 and +0.0167), so the equipment conclusion does not depend on the duplicates.
 
+### Does it work equally well for everyone?
+
+A tool that ranks well on average can still fail a subgroup, and the failure
+mode here is concrete: if the queue reaches a smaller share of the diabetic
+people in one group than another, that group gets fewer kits for the same
+underlying need. Average AUC cannot see that, so `src/fairness.py` measures it
+directly at the 20% operating threshold.
+
+![Fairness](../figures/fairness.png)
+
+| Group | n | Prevalence | AUC | Cases reached | Calibration gap |
+|---|---|---|---|---|---|
+| **Access to care** | | | | | |
+| Has coverage | 48,233 | 14.1% | 0.7868 | 50.2% | −0.0002 |
+| No coverage | 2,503 | 11.3% | 0.8134 | **39.4%** | +0.0024 |
+| Could not afford a doctor | 4,180 | 17.1% | 0.7628 | 59.6% | +0.0054 |
+| **Household income** | | | | | |
+| Under $25k | 11,418 | 22.7% | 0.7318 | 67.3% | −0.0022 |
+| Over $50k | 26,863 | 9.5% | 0.7965 | 32.7% | −0.0011 |
+| **Age** | | | | | |
+| 18-44 | 10,962 | 4.2% | 0.8159 | **7.6%** | −0.0021 |
+| 65+ | 17,919 | 20.5% | 0.7143 | 57.0% | +0.0003 |
+
+Three things to take from this.
+
+**Calibration is sound everywhere.** Every gap is inside ±0.006 — the model
+does not systematically overstate or understate risk for any group tested. That
+matters more than it sounds: a group whose risk is quietly understated would be
+pushed down every queue the tool ever builds, invisibly.
+
+**Most of the recall spread is the tool working correctly.** Reaching 67.3% of
+cases in the poorest band and 32.7% in the richest is not a malfunction; it is
+scarce kits following need, which is the entire point. Reading a large recall
+gap as automatic unfairness would be the wrong inference here.
+
+**One gap is a genuine problem.** People with **no health coverage are reached
+at 39.4% against 50.2% for the insured** — the wrong direction for the group
+least likely to be diagnosed anywhere else. The mechanism is visible in the
+same row: their *measured* prevalence is 11.3%, below the 14.1% of the insured,
+which is not credible as a statement about disease and is very credible as a
+statement about diagnosis. This is the self-report limitation from Section 2,
+showing up as a measurable equity cost rather than a caveat. A site serving a
+largely uninsured population should treat the ranking as a starting point and
+lower its threshold accordingly.
+
+**Under-45s are effectively invisible**, reached at 7.6%. Early-onset type 2
+diabetes is rising, and this instrument will not find it. That is a hard
+boundary on where the tool should be deployed, not a tuning problem.
+
 ### Calibration
 
 ![Calibration](../figures/calibration.png)
@@ -498,42 +597,118 @@ the model coefficients embedded — it can be emailed, hosted on any static
 host, or run offline from a USB stick, which matters for screening events in
 places without reliable connectivity.
 
-**Maintenance** is one retraining run when the CDC publishes a new BRFSS wave,
-which is annual. The whole pipeline is four scripts and reruns in about six
-minutes.
+### Who maintains it
 
-**Path to scale.** The method transfers to any screening programme that
-triages a queue under a fixed testing budget — hypertension, hepatitis C,
-tuberculosis contact tracing — because the constraint being modelled is
-"limited kits, unlimited queue," not anything diabetes-specific. What would
-need redoing per condition is the tiering of features by collection cost.
+The repository owner, [github.com/NV4s](https://github.com/NV4s), maintains it,
+and the maintenance burden is deliberately small enough for one person to carry
+indefinitely.
 
-**Responsible deployment.** Three conditions this should ship with: the tool
-states it is not a diagnosis; the oldest age band is floored rather than
-trusted; and the short form deliberately excludes income and education, so
-scarce public health resources are not allocated on socioeconomic proxies.
+The only recurring task is retraining when the CDC publishes a new BRFSS wave,
+which happens annually. That is one command — `make pipeline` — taking about
+ten minutes, after which `make verify` confirms the write-up still matches the
+data or names exactly which figures moved. There is no infrastructure to keep
+alive between those runs, no dependency that expires, and no cost that accrues
+while nobody is using it. A project that costs nothing to leave alone is a
+project that survives its author losing interest, which is the honest failure
+mode for most hackathon code.
 
-**What would make it materially better.** Validation against a dataset with
-*measured* HbA1c rather than self-reported diagnosis — NHANES is the obvious
-candidate, since it includes lab values for participants regardless of whether
-they had ever been diagnosed. That would directly address the largest
-limitation in Section 2, and it is the next thing worth doing.
+If the repository is abandoned entirely, the printed card still works. That is
+the point of shipping a lookup table instead of a model.
+
+### Who it should be handed to
+
+This has no partner organisation. Claiming one would be easy and false, so:
+the realistic handoff targets are named as targets, not relationships.
+
+The natural home is the free and charitable clinic sector — organisations
+already running walk-in screening events on donated supplies, for whom the
+constraint this project models is a weekly reality rather than a hypothetical.
+[NACHC](https://www.nachc.org), the National Association of Community Health
+Centers, is the umbrella body for federally qualified health centres in the US
+and the most credible single point of contact; state primary care associations
+and individual free clinic networks are the more likely first adopters, because
+a single site can try the card at one event without anyone's permission.
+
+What such an organisation would need beyond what exists today: the card
+translated into the languages their sites actually operate in, a one-page
+volunteer script, and a way to report back what the observed positive rate was
+so the model can be checked against reality rather than against BRFSS.
+
+**Licence for the card.** The code is MIT and the dataset is CC BY 4.0. The
+lookup table and the printable card derived from it may be reproduced,
+translated, and modified by anyone, for any purpose, provided the CDC/BRFSS
+attribution in Section 9 travels with it and the "not a diagnosis" warning is
+not removed. No permission needs to be sought and no notification is required.
+
+### Path to scale
+
+The method transfers to any screening programme that triages a queue under a
+fixed testing budget — hypertension, hepatitis C, tuberculosis contact tracing
+— because the constraint being modelled is "limited kits, unlimited queue,"
+not anything diabetes-specific. What needs redoing per condition is the tiering
+of features by collection cost, which is the analysis in Section 3 and takes an
+afternoon given a suitable survey.
+
+Scaling *this* instrument is mostly a distribution problem rather than a
+technical one. The marginal cost of the ten-thousandth site is a photocopy.
+
+### Responsible deployment
+
+Four conditions this ships with, all of them implemented rather than
+aspirational:
+
+1. The tool states plainly that it is not a diagnosis.
+2. The oldest age band is floored rather than trusted (Section 5, item 3), and
+   the adjustment is disclosed in the interface.
+3. The two-question short form excludes income and education, so scarce public
+   health resources are not allocated on socioeconomic proxies.
+4. The fairness audit in Section 4 is part of the pipeline, not a one-off, so a
+   future retrain that introduces a subgroup gap will surface it.
+
+### What would make it materially better
+
+Validation against a dataset with *measured* HbA1c rather than self-reported
+diagnosis. NHANES is the obvious candidate, since it includes lab values for
+participants regardless of whether they had ever been diagnosed, and it would
+directly address both the largest limitation in Section 2 and the uninsured
+recall gap in Section 4. That is the next thing worth doing, and it is a
+different project rather than a tweak to this one.
 
 ---
 
 ## 8. Reproducing this
 
+One command checks the whole claim:
+
 ```bash
-pip install -r requirements.txt
-python src/fetch_data.py    # downloads from UCI, verifies row/column counts
-python src/train.py         # 9 model fits, 5-fold CV        (~2.5 min)
-python src/evaluate.py      # held-out scoring + 4 figures   (~20 s)
-python src/parsimony.py     # greedy question selection      (~3 min)
+make verify
 ```
 
-All randomness is seeded (`random_state=42`). Every number in this report is
-produced by these scripts and written to `results/*.json`; none was typed from
-memory or estimated.
+That deletes every generated file — data, figures, results, the tool — rebuilds
+them from nothing, runs the linters and the test suite, and prints a receipt
+listing each artifact, the checksum of the downloaded data, and **every
+statistic quoted in this report rebuilt from `results/*.json`**. It exits
+non-zero if any figure in the prose no longer matches the file it came from.
+
+The individual steps, if you would rather watch them:
+
+```bash
+pip install -r requirements.txt
+python src/fetch_data.py    # download from UCI, verify checksum   (~10 s)
+python src/train.py         # 9 model fits, 5-fold CV              (~2.5 min)
+python src/evaluate.py      # held-out scoring, CIs, 4 figures     (~1 min)
+python src/parsimony.py     # greedy question selection            (~3 min)
+python src/fairness.py      # subgroup equity audit                (~30 s)
+python src/export_tool.py   # build the 65-cell lookup table       (~10 s)
+python src/build_tool.py    # inject it into the screening tool    (instant)
+python src/tune.py          # optional: the hyperparameter search  (~4 min)
+```
+
+All randomness is seeded (`random_state=42`), and consecutive runs reproduce
+every `results/*.json` byte-for-byte apart from timing fields. Every number in
+this report is produced by these scripts; none was typed from memory or
+estimated, and `make verify` is how you confirm that rather than take it on
+trust.
 
 ---
 

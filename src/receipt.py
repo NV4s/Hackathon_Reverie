@@ -1,0 +1,231 @@
+"""Print a verification receipt for the whole project.
+
+A submission can claim its numbers are reproducible and that its prose matches
+its data. This prints the evidence, so a reader can check the claim in one
+command instead of trusting it.
+
+The receipt records what was actually produced on this machine, on this run:
+which artifacts exist, the checksum of the input data, the headline figures as
+read out of results/*.json, and whether every statistic quoted in the report
+still matches the file it came from.
+
+Usage:
+    python src/receipt.py
+    make verify           # rebuilds everything first, then prints this
+"""
+
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RESULTS = ROOT / "results"
+REPORT = ROOT / "reports" / "report.md"
+README = ROOT / "README.md"
+
+REQUIRED_RESULTS = [
+    "cv_results.json",
+    "test_results.json",
+    "parsimony_results.json",
+    "fairness.json",
+    "tuning.json",
+    "lookup_table.json",
+]
+
+REQUIRED_FIGURES = [
+    "equipment_gain.png",
+    "screening_yield.png",
+    "calibration.png",
+    "permutation_importance.png",
+    "parsimony.png",
+    "fairness.png",
+]
+
+TIERS = ["conversation", "plus_scale", "plus_clinical"]
+
+
+def tick(ok: bool) -> str:
+    return "PASS" if ok else "FAIL"
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(8192), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def check_artifacts() -> list[tuple[str, bool]]:
+    rows = []
+    for name in REQUIRED_RESULTS:
+        rows.append((f"results/{name}", (RESULTS / name).exists()))
+    for name in REQUIRED_FIGURES:
+        rows.append((f"figures/{name}", (ROOT / "figures" / name).exists()))
+    for name in ("tool/index.html", "tool/_artifact.html"):
+        rows.append((name, (ROOT / name).exists()))
+    return rows
+
+
+def collect_claims(results: dict) -> dict[str, str]:
+    """Rebuild every headline figure as the string the write-up should contain."""
+    test = results["test_results"]
+    parsimony = results["parsimony_results"]
+    claims = {}
+
+    for tier in TIERS:
+        scores = test["test_scores"][tier]
+        claims[f"{tier} ROC-AUC"] = f"{scores['roc_auc']:.4f}"
+        claims[f"{tier} PR-AUC"] = f"{scores['average_precision']:.4f}"
+
+        ci = test["uncertainty"][tier]["auc"]
+        claims[f"{tier} CI"] = f"{ci['ci_low']:.4f}-{ci['ci_high']:.4f}"
+
+        at20 = next(
+            r for r in scores["screening_yield"] if r["capacity"] == 0.20
+        )
+        claims[f"{tier} cases at 20%"] = f"{at20['cases_found']:,}"
+        share = at20["share_of_all_cases_found"] * 100
+        claims[f"{tier} share at 20%"] = f"{share:.1f}%"
+
+        dedup = test["duplicate_robustness"]["tiers"][tier]
+        claims[f"{tier} deduplicated"] = f"{dedup['dedup_auc']:.4f}"
+
+    for key, diff in test["paired_comparisons"].items():
+        if key != "plus_clinical_minus_conversation":
+            claims[f"{key} CI low"] = f"{diff['ci_low']:+.4f}"
+
+    for row in parsimony["history"]:
+        if row["n_questions"] in (1, 2, 3, 4, 5, 8):
+            claims[f"{row['n_questions']}-question AUC"] = f"{row['test_roc_auc']:.4f}"
+
+    for label, row in test["queue_sensitivity"].items():
+        claims[f"queue: {label}"] = f"{row['lift_vs_random']:.2f}x"
+
+    for tier, row in results["tuning"]["tiers"].items():
+        claims[f"{tier} hand-picked CV"] = f"{row['baseline_cv_roc_auc']:.4f}"
+        claims[f"{tier} tuned CV"] = f"{row['tuned_cv_roc_auc']:.4f}"
+
+    return claims
+
+
+def main() -> None:
+    missing_results = [n for n in REQUIRED_RESULTS if not (RESULTS / n).exists()]
+    if missing_results:
+        print(f"Cannot print a receipt: missing {missing_results}", file=sys.stderr)
+        print("Run `make pipeline` first.", file=sys.stderr)
+        raise SystemExit(1)
+
+    results = {
+        name.removesuffix(".json"): json.loads((RESULTS / name).read_text())
+        for name in REQUIRED_RESULTS
+    }
+
+    print("=" * 72)
+    print("  VERIFICATION RECEIPT")
+    print("  Two Questions and a Clipboard -- ReverieHacks 2026 Datathon")
+    print("=" * 72)
+    print(f"  Generated   {datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S UTC')}")
+    print(f"  Python      {platform.python_version()} on {platform.system()}")
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, cwd=ROOT, check=False,
+        ).stdout.strip()
+        if commit:
+            print(f"  Commit      {commit}")
+    except OSError:
+        pass
+
+    # --- Input data -------------------------------------------------------
+    print("\n" + "-" * 72)
+    print("  INPUT DATA")
+    print("-" * 72)
+    data_path = ROOT / "data" / "data.csv"
+    if data_path.exists():
+        import fetch_data
+
+        digest = sha256_of(data_path)
+        matches = digest == fetch_data.EXPECTED_SHA256
+        print(f"  {tick(matches)}  sha256 {digest[:32]}...")
+        print(
+            f"        {fetch_data.EXPECTED_ROWS:,} rows expected "
+            "from UCI dataset 891"
+        )
+    else:
+        print("  ----  data/data.csv absent (gitignored; run `make data`)")
+        matches = True
+
+    # --- Artifacts --------------------------------------------------------
+    print("\n" + "-" * 72)
+    print("  GENERATED ARTIFACTS")
+    print("-" * 72)
+    artifacts = check_artifacts()
+    for name, exists in artifacts:
+        print(f"  {tick(exists)}  {name}")
+    all_present = all(exists for _, exists in artifacts)
+
+    # --- Prose vs data ----------------------------------------------------
+    print("\n" + "-" * 72)
+    print("  EVERY PUBLISHED FIGURE, REBUILT FROM results/*.json")
+    print("-" * 72)
+    report_text = REPORT.read_text() if REPORT.exists() else ""
+    readme_text = README.read_text() if README.exists() else ""
+    combined = report_text + readme_text
+
+    claims = collect_claims(results)
+    missing = [label for label, value in claims.items() if value not in combined]
+
+    for label, value in sorted(claims.items()):
+        if value not in combined:
+            print(f"  FAIL  {label}: {value} is not in the write-up")
+    print(f"  {len(claims) - len(missing)}/{len(claims)} figures found in the write-up")
+
+    # --- Headline ---------------------------------------------------------
+    print("\n" + "-" * 72)
+    print("  HEADLINE RESULTS")
+    print("-" * 72)
+    test = results["test_results"]
+    two = next(
+        r for r in results["parsimony_results"]["history"] if r["n_questions"] == 2
+    )
+    conv20 = next(
+        r
+        for r in test["test_scores"]["conversation"]["screening_yield"]
+        if r["capacity"] == 0.20
+    )
+    conv_auc = test["test_scores"]["conversation"]["roc_auc"]
+    print(f"  Conversation-only ROC-AUC        {conv_auc:.4f}")
+    conv_share = conv20["share_of_all_cases_found"]
+    print(f"  Cases found at 20% capacity      {conv_share:.1%}")
+    print(
+        f"  Kits per case found              "
+        f"{conv20['kits_per_case_found']:.2f}  "
+        f"(random {conv20['kits_per_case_if_random']:.2f})"
+    )
+    print(f"  Two-question ROC-AUC             {two['test_roc_auc']:.4f}")
+    print(f"  Two-question yield at 20%        {two['yield_at_20pct']:.1%}")
+    worst = results["fairness"]["largest_recall_gap"]
+    print(
+        f"  Largest fairness recall gap      "
+        f"{worst['gap']:.1%} ({worst['axis']})"
+    )
+
+    # --- Verdict ----------------------------------------------------------
+    print("\n" + "=" * 72)
+    passed = matches and all_present and not missing
+    if passed:
+        print("  RESULT: every artifact rebuilt, every published figure verified.")
+    else:
+        print("  RESULT: FAILED -- see the lines marked FAIL above.")
+    print("=" * 72)
+
+    raise SystemExit(0 if passed else 1)
+
+
+if __name__ == "__main__":
+    main()

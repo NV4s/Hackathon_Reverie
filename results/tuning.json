@@ -1,0 +1,48 @@
+{
+  "model": "hist_gradient_boosting",
+  "method": "RandomizedSearchCV, 24 candidates, 3-fold CV on the training split only. The test set is not read by this script.",
+  "random_state": 42,
+  "n_candidates": 24,
+  "cv_folds": 3,
+  "tiers": {
+    "conversation": {
+      "best_params": {
+        "l2_regularization": 8.568869785189005,
+        "learning_rate": 0.048917628051312216,
+        "max_iter": 584,
+        "max_leaf_nodes": 21,
+        "min_samples_leaf": 30
+      },
+      "tuned_cv_roc_auc": 0.7905919669406591,
+      "baseline_cv_roc_auc": 0.7902078943616356,
+      "improvement": 0.0003840725790235089,
+      "search_seconds": 72.1
+    },
+    "plus_scale": {
+      "best_params": {
+        "l2_regularization": 1.2273800987852967,
+        "learning_rate": 0.019657448966046126,
+        "max_iter": 571,
+        "max_leaf_nodes": 25,
+        "min_samples_leaf": 90
+      },
+      "tuned_cv_roc_auc": 0.8146719490144952,
+      "baseline_cv_roc_auc": 0.814386525034417,
+      "improvement": 0.00028542398007824765,
+      "search_seconds": 72.2
+    },
+    "plus_clinical": {
+      "best_params": {
+        "l2_regularization": 8.568869785189005,
+        "learning_rate": 0.048917628051312216,
+        "max_iter": 584,
+        "max_leaf_nodes": 21,
+        "min_samples_leaf": 30
+      },
+      "tuned_cv_roc_auc": 0.8303457771437142,
+      "baseline_cv_roc_auc": 0.8299395329806876,
+      "improvement": 0.0004062441630265923,
+      "search_seconds": 81.5
+    }
+  }
+}
