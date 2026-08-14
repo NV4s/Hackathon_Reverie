@@ -33,9 +33,17 @@ skill above chance it is 83.1%. The two agree here, which is the reason the
 claim is made at all — a ratio of ROC-AUCs alone would have been the flattering
 metric, and it is not being relied on.
 
+The comparison that matters most is not against chance, though. It is against
+the rule a clinic would apply instead. The current
+[USPSTF recommendation](https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes)
+— screen adults 35-69 with BMI ≥ 25 — flags **50.0%** of the queue to find
+**59.3%** of cases. Two spoken questions, given exactly the same number of
+kits and no scale, find **84.4%**.
+
 The practical recommendation is a two-question triage that costs nothing, runs
-on paper, and finds roughly two and a half times as many cases per test kit as
-first-come-first-served.
+on paper, finds roughly two and a half times as many cases per test kit as
+first-come-first-served, and beats the standing clinical guideline at the same
+budget while needing less equipment than it does.
 
 ---
 
@@ -276,11 +284,11 @@ list until the kits run out, count the cases found.
 
 At **20% testing capacity** (100 kits, 500 attendees):
 
-| Tier | Cases found | Share of all cases | Positive rate among tested | Lift vs random |
-|---|---|---|---|---|
-| Conversation only | 3,517 | 49.8% | 34.7% | **2.49x** |
-| + scale | 3,808 | 53.9% | 37.5% | 2.69x |
-| + clinical | 4,006 | 56.7% | 39.5% | 2.83x |
+| Tier | Cases found | Share of all cases | 95% CI | Positive rate among tested | Lift vs random |
+|---|---|---|---|---|---|
+| Conversation only | 3,517 | 49.8% | 48.7-50.8% | 34.7% | **2.49x** |
+| + scale | 3,808 | 53.9% | 52.8-55.0% | 37.5% | 2.69x |
+| + clinical | 4,006 | 56.7% | 55.6-57.7% | 39.5% | 2.83x |
 
 A volunteer with no equipment finds **88% as many cases as a full clinical
 workup would** (49.8 vs 56.7). Roughly 1 in 3 kits spent under the
@@ -378,6 +386,46 @@ in a queue. A site that can afford five questions should ask five; the argument
 of this report is that a site that can afford only two is not thereby excluded
 from doing something useful.
 
+### Against the rule a clinic would use instead
+
+Comparing against random allocation is the easy comparison, and on its own it is
+not the honest one. A screening site deciding who to test today does not roll
+dice — it applies a guideline. The relevant question is whether a model beats
+the guideline, so `src/baselines.py` implements three real ones exactly and
+scores them on the same held-out people.
+
+The comparison is made at **matched capacity**. A threshold rule flags whatever
+share of the queue it flags; asking how it compares to a model running at some
+other capacity would be meaningless. So each rule's own selection rate becomes
+the budget the model is handed.
+
+![Baselines](../figures/baselines.png)
+
+| Rule | Needs | Flags | Cases found | Two questions, same budget | All 17, same budget |
+|---|---|---|---|---|---|
+| [USPSTF 2021](https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes) — age 35-69, BMI≥25 | a scale | 50.0% | 59.3% | **84.4%** | 85.9% |
+| USPSTF 2015 — age 40-69, BMI≥25 | a scale | 46.1% | 57.3% | **81.1%** | 83.3% |
+| Age 45 or over | nothing | 78.4% | 93.5% | **97.5%** | 98.1% |
+
+**The current USPSTF recommendation spends half its kits to find 59.3% of
+cases. Two spoken questions, spending exactly the same number of kits, find
+84.4%** — twenty-five percentage points more, without the scale the guideline
+requires.
+
+This is the result that makes the project worth something. The guideline is not
+a bad rule; it is a *blunt* one, because a fixed threshold cannot rank. It sorts
+the queue into two buckets and treats everyone inside the larger bucket
+identically, so half the queue is flagged and the kits are spent on whoever
+reaches the table first — which is the problem this project started from.
+
+Two caveats. USPSTF's criteria are written to decide *whether a person should
+ever be screened*, not to ration a same-day queue, so this compares them at a
+job they were not designed for — but it is the job screening events actually
+face. And the "age 45 or over" rule flags 78.4% of the queue, which is barely a
+triage at all: it is included to show that a rule can post a high case-finding
+rate simply by testing nearly everyone, which is exactly what a capacity-limited
+site cannot do.
+
 ### Does the lift survive a real screening queue?
 
 This is the most serious threat to the headline number, so it gets its own
@@ -445,6 +493,9 @@ directly at the 20% operating threshold.
 
 ![Fairness](../figures/fairness.png)
 
+Every group the audit examines is listed. Nothing is dropped for being
+inconvenient or uninteresting.
+
 | Group | n | Prevalence | AUC | Cases reached | Calibration gap |
 |---|---|---|---|---|---|
 | **Access to care** | | | | | |
@@ -453,10 +504,18 @@ directly at the 20% operating threshold.
 | Could not afford a doctor | 4,180 | 17.1% | 0.7628 | 59.6% | +0.0054 |
 | **Household income** | | | | | |
 | Under $25k | 11,418 | 22.7% | 0.7318 | 67.3% | −0.0022 |
+| $25k-50k | 12,455 | 15.5% | 0.7558 | 48.8% | +0.0039 |
 | Over $50k | 26,863 | 9.5% | 0.7965 | 32.7% | −0.0011 |
 | **Age** | | | | | |
 | 18-44 | 10,962 | 4.2% | 0.8159 | **7.6%** | −0.0021 |
+| 45-64 | 21,855 | 13.5% | 0.7815 | 47.3% | +0.0006 |
 | 65+ | 17,919 | 20.5% | 0.7143 | 57.0% | +0.0003 |
+| **Sex** | | | | | |
+| Female | 28,531 | 12.9% | 0.7925 | 46.0% | +0.0014 |
+| Male | 22,205 | 15.2% | 0.7813 | 53.8% | −0.0020 |
+| **Education** | | | | | |
+| High school or less | 15,225 | 19.3% | 0.7480 | 59.2% | −0.0021 |
+| Some college or more | 35,511 | 11.6% | 0.7967 | 43.0% | +0.0008 |
 
 Three things to take from this.
 
@@ -580,6 +639,14 @@ the cholesterol history combined (+0.0222 ROC-AUC, 95% CI +0.0196 to +0.0247,
 against +0.0167, CI +0.0145 to +0.0187). Both intervals exclude zero, so this
 ranking is established rather than asserted.
 
+**Who this should not be used on.** The audit in Section 4 found the
+instrument reaches only 7.6% of diabetes cases among 18-44 year olds. Early-onset
+type 2 diabetes is rising, and this tool will not find it: at a young-adult
+event it is close to useless and should not be presented otherwise. The
+recommendation above applies to general-population and older adult events. A
+site screening under-45s specifically should test on capacity alone, or use a
+rule built for that population.
+
 **What not to buy.** The full clinical tier adds 0.0167 ROC-AUC over the scale
 tier and requires both a BP cuff and the attendee knowing their cholesterol
 history — which in practice selects for people who already have a regular
@@ -603,10 +670,14 @@ The repository owner, [github.com/NV4s](https://github.com/NV4s), maintains it,
 and the maintenance burden is deliberately small enough for one person to carry
 indefinitely.
 
-The only recurring task is retraining when the CDC publishes a new BRFSS wave,
-which happens annually. That is one command — `make pipeline` — taking about
-ten minutes, after which `make verify` confirms the write-up still matches the
-data or names exactly which figures moved. There is no infrastructure to keep
+The only recurring task is retraining when the CDC publishes a new BRFSS wave.
+That is *not* currently one command, and it would be dishonest to imply it is:
+`src/fetch_data.py` is pinned to a checksummed 2015 extract and will refuse a
+different file by design, which is the right behaviour for reproducing this
+report and the wrong behaviour for ingesting 2024 data. Adopting a new wave
+means repointing the URL, re-pinning the checksum, remapping any renamed
+columns, and rerunning `make verify` to see which published figures moved. Call
+it an afternoon, once a year, for someone who reads Python. There is no infrastructure to keep
 alive between those runs, no dependency that expires, and no cost that accrues
 while nobody is using it. A project that costs nothing to leave alone is a
 project that survives its author losing interest, which is the honest failure

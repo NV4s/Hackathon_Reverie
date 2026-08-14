@@ -20,7 +20,7 @@
             0.7802690342041307,
             0.780697357677725
           ],
-          "fit_seconds": 3.16
+          "fit_seconds": 2.64
         },
         "random_forest": {
           "cv_roc_auc_mean": 0.7815864826179542,
@@ -32,7 +32,7 @@
             0.7826468381724546,
             0.7789857269529195
           ],
-          "fit_seconds": 35.44
+          "fit_seconds": 36.24
         },
         "hist_gradient_boosting": {
           "cv_roc_auc_mean": 0.7907558681346086,
@@ -44,7 +44,7 @@
             0.7918395644910234,
             0.7880454571328827
           ],
-          "fit_seconds": 7.19
+          "fit_seconds": 7.07
         }
       },
       "best_model": "hist_gradient_boosting"
@@ -62,7 +62,7 @@
             0.8066331316351758,
             0.8047662769779097
           ],
-          "fit_seconds": 1.0
+          "fit_seconds": 1.77
         },
         "random_forest": {
           "cv_roc_auc_mean": 0.8091675161809008,
@@ -74,7 +74,7 @@
             0.8118270559026491,
             0.8077863920533188
           ],
-          "fit_seconds": 39.74
+          "fit_seconds": 38.42
         },
         "hist_gradient_boosting": {
           "cv_roc_auc_mean": 0.8146165484287563,
@@ -86,7 +86,7 @@
             0.8178320422715846,
             0.8124690404567055
           ],
-          "fit_seconds": 7.53
+          "fit_seconds": 8.99
         }
       },
       "best_model": "hist_gradient_boosting"
@@ -104,7 +104,7 @@
             0.8233388963500183,
             0.8227625357248863
           ],
-          "fit_seconds": 1.19
+          "fit_seconds": 1.17
         },
         "random_forest": {
           "cv_roc_auc_mean": 0.825709078688518,
@@ -116,7 +116,7 @@
             0.828587770219743,
             0.8248150235705723
           ],
-          "fit_seconds": 37.82
+          "fit_seconds": 36.46
         },
         "hist_gradient_boosting": {
           "cv_roc_auc_mean": 0.8303276713019283,
@@ -128,7 +128,7 @@
             0.8328523998921192,
             0.8296754456548032
           ],
-          "fit_seconds": 8.56
+          "fit_seconds": 8.5
         }
       },
       "best_model": "hist_gradient_boosting"

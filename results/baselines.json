@@ -1,0 +1,70 @@
+{
+  "method": "Each published screening rule is applied to the held-out test set. Because a threshold rule selects whatever share of the queue it selects, each model is then scored at exactly that capacity, so the comparison holds the number of test kits fixed.",
+  "n_test": 50736,
+  "total_cases": 7069,
+  "comparisons": [
+    {
+      "rule": "USPSTF 2021 (age 35-69, BMI>=25)",
+      "equipment": "scale",
+      "source": "USPSTF 2021 recommendation statement",
+      "share_flagged": 0.5,
+      "cases_found": 4190,
+      "recall": 0.5927,
+      "positive_rate_among_flagged": 0.1652,
+      "models_at_same_capacity": {
+        "conversation (17 questions)": {
+          "recall": 0.8591,
+          "cases_found": 6073,
+          "advantage_over_rule": 0.2664
+        },
+        "two questions": {
+          "recall": 0.8435,
+          "cases_found": 5963,
+          "advantage_over_rule": 0.2508
+        }
+      }
+    },
+    {
+      "rule": "USPSTF 2015 (age 40-69, BMI>=25)",
+      "equipment": "scale",
+      "source": "USPSTF 2015 recommendation statement (superseded)",
+      "share_flagged": 0.461,
+      "cases_found": 4052,
+      "recall": 0.5732,
+      "positive_rate_among_flagged": 0.1733,
+      "models_at_same_capacity": {
+        "conversation (17 questions)": {
+          "recall": 0.8329,
+          "cases_found": 5888,
+          "advantage_over_rule": 0.2597
+        },
+        "two questions": {
+          "recall": 0.8109,
+          "cases_found": 5732,
+          "advantage_over_rule": 0.2377
+        }
+      }
+    },
+    {
+      "rule": "Age 45 or over",
+      "equipment": "none",
+      "source": "long-standing clinical rule of thumb",
+      "share_flagged": 0.7839,
+      "cases_found": 6610,
+      "recall": 0.9351,
+      "positive_rate_among_flagged": 0.1662,
+      "models_at_same_capacity": {
+        "conversation (17 questions)": {
+          "recall": 0.9808,
+          "cases_found": 6933,
+          "advantage_over_rule": 0.0457
+        },
+        "two questions": {
+          "recall": 0.9755,
+          "cases_found": 6896,
+          "advantage_over_rule": 0.0405
+        }
+      }
+    }
+  ]
+}

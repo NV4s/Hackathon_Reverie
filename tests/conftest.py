@@ -67,6 +67,7 @@ def results():
             "parsimony_results",
             "fairness",
             "tuning",
+            "baselines",
             "lookup_table",
         )
     }

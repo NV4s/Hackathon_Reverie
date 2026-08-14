@@ -33,6 +33,7 @@ REQUIRED_RESULTS = [
     "parsimony_results.json",
     "fairness.json",
     "tuning.json",
+    "baselines.json",
     "lookup_table.json",
 ]
 
@@ -43,6 +44,7 @@ REQUIRED_FIGURES = [
     "permutation_importance.png",
     "parsimony.png",
     "fairness.png",
+    "baselines.png",
 ]
 
 TIERS = ["conversation", "plus_scale", "plus_clinical"]
@@ -95,9 +97,17 @@ def collect_claims(results: dict) -> dict[str, str]:
         dedup = test["duplicate_robustness"]["tiers"][tier]
         claims[f"{tier} deduplicated"] = f"{dedup['dedup_auc']:.4f}"
 
+        claims[f"{tier} Brier"] = f"{test['brier_scores'][tier]:.4f}"
+        claims[f"{tier} kits per case"] = f"{at20['kits_per_case_found']:.2f}"
+
+        yield20 = test["uncertainty"][tier]["yield_at_20pct"]
+        claims[f"{tier} yield CI"] = (
+            f"{yield20['ci_low'] * 100:.1f}-{yield20['ci_high'] * 100:.1f}%"
+        )
+
     for key, diff in test["paired_comparisons"].items():
-        if key != "plus_clinical_minus_conversation":
-            claims[f"{key} CI low"] = f"{diff['ci_low']:+.4f}"
+        claims[f"{key} difference"] = f"{diff['difference']:+.4f}"
+        claims[f"{key} CI low"] = f"{diff['ci_low']:+.4f}"
 
     for row in parsimony["history"]:
         if row["n_questions"] in (1, 2, 3, 4, 5, 8):
@@ -109,6 +119,20 @@ def collect_claims(results: dict) -> dict[str, str]:
     for tier, row in results["tuning"]["tiers"].items():
         claims[f"{tier} hand-picked CV"] = f"{row['baseline_cv_roc_auc']:.4f}"
         claims[f"{tier} tuned CV"] = f"{row['tuned_cv_roc_auc']:.4f}"
+
+    # Fairness: every group the audit publishes, not a selected few.
+    for axis, payload in results["fairness"]["axes"].items():
+        for label, row in payload["groups"].items():
+            claims[f"fairness {axis}/{label} recall"] = f"{row['recall'] * 100:.1f}%"
+            claims[f"fairness {axis}/{label} AUC"] = f"{row['auc']:.4f}"
+
+    # External baselines: the rule's own yield and our advantage over it.
+    for row in results["baselines"]["comparisons"]:
+        rule = row["rule"].split(" (")[0]
+        claims[f"baseline {rule} flagged"] = f"{row['share_flagged'] * 100:.1f}%"
+        claims[f"baseline {rule} recall"] = f"{row['recall'] * 100:.1f}%"
+        for model, result in row["models_at_same_capacity"].items():
+            claims[f"baseline {rule} vs {model}"] = f"{result['recall'] * 100:.1f}%"
 
     return claims
 
@@ -157,8 +181,8 @@ def main() -> None:
             "from UCI dataset 891"
         )
     else:
-        print("  ----  data/data.csv absent (gitignored; run `make data`)")
-        matches = True
+        print("  FAIL  data/data.csv absent -- run `make data` before verifying")
+        matches = False
 
     # --- Artifacts --------------------------------------------------------
     print("\n" + "-" * 72)
@@ -171,7 +195,7 @@ def main() -> None:
 
     # --- Prose vs data ----------------------------------------------------
     print("\n" + "-" * 72)
-    print("  EVERY PUBLISHED FIGURE, REBUILT FROM results/*.json")
+    print("  PUBLISHED FIGURES, REBUILT FROM results/*.json AND SOUGHT IN THE PROSE")
     print("-" * 72)
     report_text = REPORT.read_text() if REPORT.exists() else ""
     readme_text = README.read_text() if README.exists() else ""
@@ -219,7 +243,15 @@ def main() -> None:
     print("\n" + "=" * 72)
     passed = matches and all_present and not missing
     if passed:
-        print("  RESULT: every artifact rebuilt, every published figure verified.")
+        print(
+            f"  RESULT: every artifact rebuilt; all {len(claims)} checked figures\n"
+            "          appear in the write-up with the value the data gives them."
+        )
+        print(
+            "  SCOPE:  a substring search over report.md + README.md. It proves the\n"
+            "          number is present and correct, not that it sits in the right\n"
+            "          sentence. Prose claims with no number are not machine-checkable."
+        )
     else:
         print("  RESULT: FAILED -- see the lines marked FAIL above.")
     print("=" * 72)

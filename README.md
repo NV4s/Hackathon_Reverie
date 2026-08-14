@@ -41,6 +41,19 @@ The two questions are self-rated general health and age band. Together they
 separate the population from a 2.4% diabetes rate in the lowest priority tier
 to 34.2% in the highest.
 
+**Two is a deployment judgment, not a statistical one.** A stopping rule
+declared before scoring — shortest form within 0.005 cross-validated AUC of the
+best — picks **five** questions, not two. Questions three to five buy about
++0.009 AUC between them while tripling the length of the form a volunteer
+administers to everyone in a queue. Ask five when there is time; the argument
+here is that a site that can only afford two is not thereby excluded from doing
+something useful. Section 4 of the [report](reports/report.md) shows the whole
+curve.
+
+Against the rule clinics use today — [USPSTF 2021](https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes),
+screen adults 35-69 with BMI≥25 — the guideline spends half its kits to find
+59.3% of cases. Two questions, given the same number of kits, find **84.4%**.
+
 ![Screening yield](figures/screening_yield.png)
 
 ## The dataset
@@ -100,6 +113,7 @@ python src/train.py          # 9 model fits, 5-fold CV               (~2.5 min)
 python src/evaluate.py       # held-out scoring, CIs, figures        (~1 min)
 python src/parsimony.py      # greedy question selection             (~3 min)
 python src/fairness.py       # subgroup equity audit                 (~30 s)
+python src/baselines.py      # compare against USPSTF screening rules (~30 s)
 python src/export_tool.py    # build the 65-cell lookup table        (~10 s)
 python src/build_tool.py     # inject it into the screening tool     (instant)
 python src/tune.py           # optional: hyperparameter search       (~4 min)
@@ -121,15 +135,22 @@ make check                 # lint, type check, and test
 ```
 
 That runs `ruff` (line length and rule set matching scikit-learn's), `mypy`,
-and **144 tests** in about 10 seconds.
+and **156 tests** in about 9 seconds.
 
-The suite is not decorative. It was validated by mutation testing — deliberately
-breaking the code in 21 ways and confirming a test caught each one, including:
-tier nesting broken, a feature left untyped so `ColumnTransformer` silently drops
-it, the risk ranking reversed, an off-by-one in cases-found, the random seed
-changed, the checksum check disabled, the atomic write broken, the bootstrap
-interval quietly narrowed, and the search estimator swapped in where the
-production one belongs. All 21 were caught.
+The suite is not decorative, and you do not have to take that on trust:
+
+```bash
+make mutation              # ~4 minutes
+```
+
+That seeds **24 deliberate bugs** into `src/`, one at a time, and reports
+whether any test noticed — tier nesting broken, a feature left untyped so
+`ColumnTransformer` silently drops it, the risk ranking reversed, an
+off-by-one in cases-found, the seed changed, the checksum check disabled, the
+atomic write broken, the bootstrap interval quietly narrowed, the stopping rule
+loosened until it endorses any questionnaire length. **All 24 are caught.** The
+harness is `scripts/mutation_test.py`; `--list` prints the mutations without
+running them.
 
 `tests/test_published_numbers.py` is the important one: it rebuilds every
 statistic quoted in `reports/report.md` and `README.md` from `results/*.json` and
@@ -145,6 +166,7 @@ src/train.py            3 tiers x 3 estimators, cross-validated
 src/evaluate.py         Held-out scoring, screening yield, calibration
 src/parsimony.py        How short can the questionnaire get?
 src/fairness.py         Subgroup equity audit: does it work for everyone?
+src/baselines.py        Head-to-head against the USPSTF screening guideline
 src/stats.py            Bootstrap confidence intervals
 src/tune.py             Hyperparameter search (result: tuning gains nothing)
 src/receipt.py          Verification receipt printed by `make verify`
@@ -152,7 +174,8 @@ src/export_tool.py      Export the 2-question model as a 65-cell lookup table
 src/build_tool.py       Inject that table into the tool
 src/tool_template.html  Source for the screening tool
 
-tests/                  144 tests, validated by mutation testing
+tests/                  156 tests
+scripts/mutation_test.py 24 seeded bugs; run `make mutation` to check them
 Makefile                make verify -- rebuild everything and check the report
 notebooks/eda.ipynb     Exploratory analysis, with outputs
 reports/report.md       Full write-up: method, results, limitations

@@ -6,7 +6,7 @@ PYTHON ?= python3
 # a different one, which then cannot import this project's dependencies.
 PYTEST := $(PYTHON) -m pytest
 
-.PHONY: help setup data pipeline tune check verify clean
+.PHONY: help setup data pipeline tune check mutation verify clean
 
 help:
 	@echo "Two Questions and a Clipboard -- ReverieHacks 2026 Datathon"
@@ -15,6 +15,7 @@ help:
 	@echo "  make data       download the dataset from UCI and verify its checksum"
 	@echo "  make pipeline   run the full analysis (~15 min)"
 	@echo "  make check      lint, type check, and run the test suite"
+	@echo "  make mutation   seed 24 bugs and confirm the tests catch them"
 	@echo "  make verify     everything, from nothing, then print a receipt"
 	@echo
 	@echo "  'make verify' is the one that matters: it deletes every generated"
@@ -32,6 +33,7 @@ pipeline: data
 	$(PYTHON) src/evaluate.py
 	$(PYTHON) src/parsimony.py
 	$(PYTHON) src/fairness.py
+	$(PYTHON) src/baselines.py
 	$(PYTHON) src/tune.py
 	$(PYTHON) src/export_tool.py
 	$(PYTHON) src/build_tool.py
@@ -40,9 +42,13 @@ tune:
 	$(PYTHON) src/tune.py
 
 check:
-	ruff check src/ tests/
+	ruff check src/ tests/ scripts/
 	mypy
 	$(PYTEST)
+
+# Proves the test suite would actually notice if the code broke.
+mutation:
+	$(PYTHON) scripts/mutation_test.py
 
 # The claim this project makes about itself is that every published number is
 # reproducible and that the prose cannot drift from the data. This target is
