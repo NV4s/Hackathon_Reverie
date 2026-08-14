@@ -27,66 +27,99 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 
-# (file, find, replace, description)
-MUTATIONS: list[tuple[str, str, str, str]] = [
+# Each mutation is tagged with what catching it actually proves.
+#
+#   "behaviour" -- the code computes something different, and a test notices
+#                  because it checked the computation. This is real coverage.
+#   "constant"  -- a pinned value changed and a test asserts the value back.
+#                  Worth having: these constants are load-bearing, and pinning
+#                  them is how a seed change or a loosened threshold gets
+#                  caught. But it is not evidence that the behaviour is tested,
+#                  and counting the two together would overstate the suite.
+#
+# The script reports the split rather than one flattering total.
+#
+# (file, find, replace, description, kind)
+MUTATIONS: list[tuple[str, str, str, str, str]] = [
     # --- Feature tiering: the project's central claim -----------------------
     (
         "preprocess.py",
         '    "NoDocbcCost",\n]',
         '    "NoDocbcCost",\n    "Ghost",\n]',
         "add an unclassified feature to a tier",
+        "behaviour",
     ),
     (
         "preprocess.py",
         'SCALE_FEATURES = ["BMI"]',
         "SCALE_FEATURES = []",
         "break tier nesting so plus_scale adds nothing",
+        "behaviour",
     ),
     (
         "preprocess.py",
         'CONTINUOUS_FEATURES = ["MentHlth", "PhysHlth", "BMI"]',
         'CONTINUOUS_FEATURES = ["MentHlth", "PhysHlth"]',
         "leave BMI untyped so the transformer silently drops it",
+        "behaviour",
     ),
     (
         "preprocess.py",
         '("numeric", StandardScaler(), numeric),',
         '("numeric", "passthrough", numeric),',
         "disable scaling",
+        "behaviour",
     ),
     # --- Reproducibility ----------------------------------------------------
-    ("preprocess.py", "RANDOM_STATE = 42", "RANDOM_STATE = 7", "change the seed"),
-    ("preprocess.py", "TEST_SIZE = 0.2", "TEST_SIZE = 0.3", "change the split ratio"),
+    (
+        "preprocess.py",
+        "RANDOM_STATE = 42",
+        "RANDOM_STATE = 7",
+        "change the seed",
+        "constant",
+    ),
+    (
+        "preprocess.py",
+        "TEST_SIZE = 0.2",
+        "TEST_SIZE = 0.3",
+        "change the split ratio",
+        "constant",
+    ),
     # --- Data integrity -----------------------------------------------------
     (
         "fetch_data.py",
         "EXPECTED_ROWS = 253680",
         "EXPECTED_ROWS = 999",
         "wrong expected row count",
+        "constant",
     ),
     (
         "fetch_data.py",
         "EXPECTED_COLS = 23",
         "EXPECTED_COLS = 22",
         "wrong expected column count",
+        "constant",
     ),
     (
         "fetch_data.py",
         "    if require_checksum and digest != EXPECTED_SHA256:",
         "    if False and digest != EXPECTED_SHA256:",
         "disable the checksum check",
+        "behaviour",
     ),
     (
         "fetch_data.py",
         "        temp_path.replace(path)",
         "        pass  # mutated",
         "break the atomic write",
+        "behaviour",
     ),
     (
         "fetch_data.py",
         "            if attempt == attempts:\n                raise",
         "            if attempt == attempts:\n                pass",
         "swallow the final download failure",
+        "behaviour",
     ),
     # --- The operational metric --------------------------------------------
     (
@@ -94,18 +127,21 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "    order = np.argsort(probs)[::-1]",
         "    order = np.argsort(probs)",
         "rank the queue worst-first",
+        "behaviour",
     ),
     (
         "evaluate.py",
         "        found = int(ranked[:n_tested].sum())",
         "        found = int(ranked[:n_tested].sum()) + 1",
         "off-by-one in cases found",
+        "behaviour",
     ),
     (
         "stats.py",
         "    ranked = actual[np.argsort(probs)[::-1]]",
         "    ranked = actual[np.argsort(probs)]",
         "reverse the yield ranking",
+        "behaviour",
     ),
     # --- Uncertainty --------------------------------------------------------
     (
@@ -113,12 +149,14 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "    alpha = (1.0 - confidence) / 2.0",
         "    alpha = 0.4",
         "quietly narrow the bootstrap interval",
+        "behaviour",
     ),
     (
         "stats.py",
         "CONFIDENCE = 0.95",
         "CONFIDENCE = 0.80",
         "lower the confidence level",
+        "constant",
     ),
     # --- The parsimony argument --------------------------------------------
     (
@@ -126,18 +164,21 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         '    return clone(T.build_estimators()["hist_gradient_boosting"])',
         "    return search_estimator()",
         "score short forms with the search estimator, not the production one",
+        "behaviour",
     ),
     (
         "parsimony.py",
         "STOPPING_MARGIN = 0.005",
         "STOPPING_MARGIN = 0.5",
         "loosen the stopping rule until it endorses any length",
+        "constant",
     ),
     (
         "parsimony.py",
         "REPORTED_CAPACITY = 0.20",
         "REPORTED_CAPACITY = 0.50",
         "change the reported capacity",
+        "constant",
     ),
     # --- The equity audit ---------------------------------------------------
     (
@@ -145,18 +186,21 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "CAPACITY = 0.20",
         "CAPACITY = 0.60",
         "audit at the wrong capacity",
+        "constant",
     ),
     (
         "fairness.py",
         'TIER = "conversation"',
         'TIER = "plus_clinical"',
         "audit a tier the recommendation does not deploy",
+        "constant",
     ),
     (
         "fairness.py",
         "MIN_SUBGROUP_SIZE = 300",
         "MIN_SUBGROUP_SIZE = 5",
         "report subgroups too small to mean anything",
+        "constant",
     ),
     # --- The external comparison --------------------------------------------
     (
@@ -164,12 +208,14 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
         "BAND_35 = 4",
         "BAND_35 = 1",
         "widen the USPSTF age floor to everyone",
+        "behaviour",
     ),
     (
         "baselines.py",
         "            found = stats.yield_at_capacity(probs, actual, capacity)",
         "            found = stats.yield_at_capacity(probs, actual, 0.9)",
         "score the model at a capacity the rule never spends",
+        "behaviour",
     ),
 ]
 
@@ -193,20 +239,20 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.list:
-        for i, (fname, _, _, label) in enumerate(MUTATIONS, start=1):
-            print(f"{i:3d}. [{fname}] {label}")
+        for i, (fname, _, _, label, kind) in enumerate(MUTATIONS, start=1):
+            print(f"{i:3d}. [{kind:9s}] [{fname}] {label}")
         return
 
     backup = Path(tempfile.mkdtemp()) / "src"
     shutil.copytree(SRC, backup)
 
     print(f"Seeding {len(MUTATIONS)} deliberate bugs, one at a time.\n")
-    print(f"  {'#':>3s}  {'caught':7s} mutation")
+    print(f"  {'#':>3s}  {'caught':7s} {'kind':10s} mutation")
     print("  " + "-" * 70)
 
     survived, skipped = [], []
     try:
-        for i, (fname, old, new, label) in enumerate(MUTATIONS, start=1):
+        for i, (fname, old, new, label, kind) in enumerate(MUTATIONS, start=1):
             path = SRC / fname
             source = path.read_text()
 
@@ -222,7 +268,7 @@ def main() -> None:
             caught = not run_suite()
             shutil.copy(backup / fname, path)
 
-            print(f"  {i:3d}  {'YES' if caught else 'NO ':7s} {label}")
+            print(f"  {i:3d}  {'YES' if caught else 'NO ':7s} {kind:10s} {label}")
             if not caught:
                 survived.append(label)
     finally:
@@ -230,8 +276,19 @@ def main() -> None:
             shutil.copy(restored, SRC / restored.name)
 
     tested = len(MUTATIONS) - len(skipped)
+    behavioural = [m for m in MUTATIONS if m[4] == "behaviour"]
+    constants = [m for m in MUTATIONS if m[4] == "constant"]
+
     print("  " + "-" * 70)
     print(f"\n  {tested - len(survived)}/{tested} mutations caught")
+    print(
+        f"    {len(behavioural)} change what the code computes "
+        "-- catching these is behavioural coverage"
+    )
+    print(
+        f"    {len(constants)} change a pinned constant "
+        "-- catching these proves the value is guarded, not the behaviour"
+    )
 
     if survived:
         print("\n  SURVIVED -- the suite is blind to these changes:")

@@ -43,8 +43,15 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = ROOT / "figures"
 
-# The tier the recommendation actually deploys.
+# The richer model, audited as a reference point.
 TIER = "conversation"
+
+# What actually ships. Auditing only the 17-question model would examine
+# something no site will ever run: the recommendation, the printed card and
+# the tool all use two questions, and the card's scores carry the survivorship
+# floor. So the primary audit reads scores straight out of the shipped lookup
+# table -- the number a volunteer would actually write down.
+SHIPPED_QUESTIONS = ["GenHlth", "Age"]
 
 # Share of the queue a site can test. Sets the global threshold everything
 # below is measured at.
@@ -177,6 +184,27 @@ def plot_recall_parity(results, out_path):
     plt.close(fig)
 
 
+def shipped_card_scores(X_test):
+    """Score each test respondent by looking them up in the printed card.
+
+    Not by re-running the model. The card carries a survivorship floor applied
+    after fitting, so its scores and the model's differ for the oldest band --
+    and the card is what a volunteer reads. Auditing the model instead would
+    audit something nobody deploys.
+    """
+    path = RESULTS_DIR / "lookup_table.json"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. Run `python src/export_tool.py` first."
+        )
+
+    table = json.loads(path.read_text())["table"]
+    lookup = {(cell["genHlth"], cell["age"]): cell["score"] for cell in table}
+
+    pairs = zip(X_test["GenHlth"], X_test["Age"], strict=True)
+    return np.array([lookup[(int(g), int(a))] for g, a in pairs])
+
+
 def main() -> None:
     FIGURES_DIR.mkdir(exist_ok=True)
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -184,13 +212,17 @@ def main() -> None:
     cv_results = E.load_cv_results()
     df = P.load_raw()
     X_train, X_test, y_train, y_test = P.get_split(df)
+    actual = y_test.to_numpy()
 
-    print("Refitting the deployed tier for the audit:")
+    print("Refitting the reference model for the audit:")
     fitted = E.fit_selected_models(cv_results, X_train, y_train)
 
     features = P.FEATURE_SETS[TIER]
-    probs = fitted[TIER]["pipeline"].predict_proba(X_test[features])[:, 1]
-    actual = y_test.to_numpy()
+    reference_probs = fitted[TIER]["pipeline"].predict_proba(X_test[features])[:, 1]
+
+    # The primary subject of the audit: the instrument that ships.
+    probs = shipped_card_scores(X_test)
+    print("\nAuditing the shipped two-question card (floored scores).")
 
     # The threshold a site would actually be operating at.
     threshold = float(np.quantile(probs, 1.0 - CAPACITY))
@@ -217,11 +249,24 @@ def main() -> None:
         )
 
     plot_recall_parity(results, FIGURES_DIR / "fairness.png")
-    print("  figures/fairness.png")
+    print("\n  figures/fairness.png\n")
+
+    # Same audit on the richer model, so the report can say whether the
+    # shipped card's gaps are its own or inherited from the whole approach.
+    reference_threshold = float(np.quantile(reference_probs, 1.0 - CAPACITY))
+    reference = audit(reference_probs, actual, subgroups, reference_threshold)
+
+    print("Reference: the 17-question model, same axes and capacity")
+    for axis, payload in reference.items():
+        print(f"  {axis:20s} recall gap {payload['recall_gap']:.3f}")
 
     worst_axis = max(results.items(), key=lambda kv: kv[1]["recall_gap"])
     output = {
-        "tier_audited": TIER,
+        "audited": (
+            "the shipped two-question card, scored by lookup so the "
+            "survivorship floor is included -- this is what a volunteer reads"
+        ),
+        "reference_tier": TIER,
         "capacity": CAPACITY,
         "operating_threshold": round(threshold, 4),
         "criteria": {
@@ -238,6 +283,7 @@ def main() -> None:
             "gap": worst_axis[1]["recall_gap"],
         },
         "axes": results,
+        "reference_axes": reference,
     }
     path = RESULTS_DIR / "fairness.json"
     path.write_text(json.dumps(output, indent=2))

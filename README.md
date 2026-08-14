@@ -144,13 +144,22 @@ make mutation              # ~4 minutes
 ```
 
 That seeds **24 deliberate bugs** into `src/`, one at a time, and reports
-whether any test noticed — tier nesting broken, a feature left untyped so
-`ColumnTransformer` silently drops it, the risk ranking reversed, an
-off-by-one in cases-found, the seed changed, the checksum check disabled, the
-atomic write broken, the bootstrap interval quietly narrowed, the stopping rule
-loosened until it endorses any questionnaire length. **All 24 are caught.** The
-harness is `scripts/mutation_test.py`; `--list` prints the mutations without
-running them.
+whether any test noticed. All 24 are caught — but the harness splits that
+total rather than leaving one flattering number to do the work:
+
+- **14 change what the code computes.** The risk ranking reversed, a feature
+  left untyped so `ColumnTransformer` silently drops it, an off-by-one in
+  cases-found, the checksum check disabled, the atomic write broken, the
+  bootstrap interval quietly narrowed, the search estimator swapped in where
+  the production one belongs, a model scored at a capacity the guideline
+  never spends. Catching these is behavioural coverage.
+- **10 change a pinned constant** — the seed, the split ratio, the confidence
+  level, the stopping margin. The tests that catch them assert the value back,
+  which proves the constant is guarded, not that the behaviour around it is
+  tested. Worth having; not worth counting as the same thing.
+
+`scripts/mutation_test.py --list` prints every mutation and its category
+without running them.
 
 `tests/test_published_numbers.py` is the important one: it rebuilds every
 statistic quoted in `reports/report.md` and `README.md` from `results/*.json` and

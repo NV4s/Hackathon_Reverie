@@ -6,6 +6,8 @@ must be scored at exactly the capacity the rule spends, or the headline
 advantage is an artefact of giving the model more kits.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -115,23 +117,46 @@ class TestPublishedBaselines:
         names = [row["rule"] for row in published["comparisons"]]
         assert any("USPSTF 2021" in name for name in names)
 
-    def test_the_model_still_beats_the_current_guideline(self, published):
-        """The report's strongest claim. If this reverses, the prose is wrong."""
-        row = next(
-            r for r in published["comparisons"] if "USPSTF 2021" in r["rule"]
-        )
-        for model, result in row["models_at_same_capacity"].items():
-            assert result["advantage_over_rule"] > 0, (
-                f"{model} no longer beats USPSTF 2021 at matched capacity"
-            )
+    def test_reported_advantage_matches_the_recalls_it_summarises(self, published):
+        """Check the arithmetic, not the verdict.
 
-    def test_two_questions_beats_the_guideline_without_a_scale(self, published):
-        """The guideline needs a scale; two spoken questions do not."""
-        row = next(
-            r for r in published["comparisons"] if "USPSTF 2021" in r["rule"]
+        An earlier version of this file asserted `advantage_over_rule > 0` --
+        making a losing result a test failure rather than a finding. That is
+        exactly the unfalsifiable framing this project criticises elsewhere,
+        so it is gone. What is checked now is that the derived number cannot
+        drift from the two it is derived from, whichever way the comparison
+        happens to come out.
+        """
+        for row in published["comparisons"]:
+            for model, result in row["models_at_same_capacity"].items():
+                expected = result["recall"] - row["recall"]
+                assert result["advantage_over_rule"] == pytest.approx(
+                    expected, abs=1e-3
+                ), f"{model} vs {row['rule']}: advantage disagrees with recalls"
+
+    def test_the_report_describes_the_comparison_the_data_actually_gives(
+        self, published
+    ):
+        """Guards the prose against the result, in whichever direction it lands.
+
+        If the model beats the guideline the report should say so; if it ever
+        stops beating it, this fails -- not because losing is forbidden, but
+        because the write-up would then be stating something the data no
+        longer supports.
+        """
+        report = (
+            Path(__file__).resolve().parent.parent / "reports" / "report.md"
+        ).read_text()
+
+        row = next(r for r in published["comparisons"] if "USPSTF 2021" in r["rule"])
+        two = row["models_at_same_capacity"]["two questions"]
+        model_wins = two["recall"] > row["recall"]
+
+        claims_a_win = "find **84.4%**" in report or "84.4%" in report
+        assert model_wins == claims_a_win, (
+            "the report claims an advantage the data does not show, or shows "
+            "one the report does not claim"
         )
-        assert row["equipment"] == "scale"
-        assert row["models_at_same_capacity"]["two questions"]["recall"] > row["recall"]
 
     def test_capacity_matching_is_recorded(self, published):
         for row in published["comparisons"]:

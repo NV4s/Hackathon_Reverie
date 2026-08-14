@@ -1,7 +1,8 @@
 {
-  "tier_audited": "conversation",
+  "audited": "the shipped two-question card, scored by lookup so the survivorship floor is included -- this is what a volunteer reads",
+  "reference_tier": "conversation",
   "capacity": 0.2,
-  "operating_threshold": 0.2543,
+  "operating_threshold": 0.2616,
   "criteria": {
     "auc": "discrimination within the subgroup",
     "recall": "equal-opportunity: share of the group's cases that get flagged",
@@ -9,9 +10,145 @@
   },
   "largest_recall_gap": {
     "axis": "Age",
-    "gap": 0.4937
+    "gap": 0.5652
   },
   "axes": {
+    "Sex": {
+      "groups": {
+        "Female": {
+          "n": 28531,
+          "prevalence": 0.1292,
+          "auc": 0.7737,
+          "share_flagged": 0.2155,
+          "recall": 0.5077,
+          "calibration_gap": 0.0143
+        },
+        "Male": {
+          "n": 22205,
+          "prevalence": 0.1524,
+          "auc": 0.7692,
+          "share_flagged": 0.2098,
+          "recall": 0.4846,
+          "calibration_gap": -0.0124
+        }
+      },
+      "recall_gap": 0.0231,
+      "auc_gap": 0.0045
+    },
+    "Age": {
+      "groups": {
+        "18-44": {
+          "n": 10962,
+          "prevalence": 0.0419,
+          "auc": 0.7952,
+          "share_flagged": 0.008,
+          "recall": 0.0566,
+          "calibration_gap": -0.0026
+        },
+        "45-64": {
+          "n": 21855,
+          "prevalence": 0.1345,
+          "auc": 0.7662,
+          "share_flagged": 0.1583,
+          "recall": 0.4092,
+          "calibration_gap": -0.0
+        },
+        "65+": {
+          "n": 17919,
+          "prevalence": 0.2048,
+          "auc": 0.6827,
+          "share_flagged": 0.4051,
+          "recall": 0.6218,
+          "calibration_gap": 0.0091
+        }
+      },
+      "recall_gap": 0.5652,
+      "auc_gap": 0.1125
+    },
+    "Household income": {
+      "groups": {
+        "Under $25k": {
+          "n": 11418,
+          "prevalence": 0.2268,
+          "auc": 0.7062,
+          "share_flagged": 0.3972,
+          "recall": 0.622,
+          "calibration_gap": -0.0172
+        },
+        "$25k-50k": {
+          "n": 12455,
+          "prevalence": 0.1547,
+          "auc": 0.7396,
+          "share_flagged": 0.249,
+          "recall": 0.4966,
+          "calibration_gap": 0.0056
+        },
+        "Over $50k": {
+          "n": 26863,
+          "prevalence": 0.095,
+          "auc": 0.7809,
+          "share_flagged": 0.118,
+          "recall": 0.3695,
+          "calibration_gap": 0.0097
+        }
+      },
+      "recall_gap": 0.2525,
+      "auc_gap": 0.0747
+    },
+    "Access to care": {
+      "groups": {
+        "Has coverage": {
+          "n": 48233,
+          "prevalence": 0.1407,
+          "auc": 0.7698,
+          "share_flagged": 0.2155,
+          "recall": 0.4998,
+          "calibration_gap": 0.0022
+        },
+        "No coverage": {
+          "n": 2503,
+          "prevalence": 0.1127,
+          "auc": 0.7905,
+          "share_flagged": 0.1646,
+          "recall": 0.422,
+          "calibration_gap": 0.0102
+        },
+        "Could not afford a doctor": {
+          "n": 4180,
+          "prevalence": 0.1713,
+          "auc": 0.7476,
+          "share_flagged": 0.2993,
+          "recall": 0.5754,
+          "calibration_gap": 0.0012
+        }
+      },
+      "recall_gap": 0.1534,
+      "auc_gap": 0.0429
+    },
+    "Education": {
+      "groups": {
+        "High school or less": {
+          "n": 15225,
+          "prevalence": 0.1928,
+          "auc": 0.7303,
+          "share_flagged": 0.3179,
+          "recall": 0.5704,
+          "calibration_gap": -0.0082
+        },
+        "Some college or more": {
+          "n": 35511,
+          "prevalence": 0.1164,
+          "auc": 0.7794,
+          "share_flagged": 0.168,
+          "recall": 0.4444,
+          "calibration_gap": 0.0073
+        }
+      },
+      "recall_gap": 0.126,
+      "auc_gap": 0.0491
+    }
+  },
+  "reference_axes": {
     "Sex": {
       "groups": {
         "Female": {

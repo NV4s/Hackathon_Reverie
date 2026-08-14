@@ -32,10 +32,10 @@ pipeline: data
 	$(PYTHON) src/train.py
 	$(PYTHON) src/evaluate.py
 	$(PYTHON) src/parsimony.py
+	$(PYTHON) src/export_tool.py
 	$(PYTHON) src/fairness.py
 	$(PYTHON) src/baselines.py
 	$(PYTHON) src/tune.py
-	$(PYTHON) src/export_tool.py
 	$(PYTHON) src/build_tool.py
 
 tune:

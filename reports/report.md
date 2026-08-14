@@ -491,6 +491,12 @@ people in one group than another, that group gets fewer kits for the same
 underlying need. Average AUC cannot see that, so `src/fairness.py` measures it
 directly at the 20% operating threshold.
 
+**The audit is run on the card that ships**, not on the richer model. Scores are
+read out of the published lookup table by (self-rated health, age band), so the
+survivorship floor is included and the number audited is the number a volunteer
+would actually write down. Auditing the 17-question model would have examined
+something no site will run; those figures are kept as a reference line below.
+
 ![Fairness](../figures/fairness.png)
 
 Every group the audit examines is listed. Nothing is dropped for being
@@ -499,49 +505,59 @@ inconvenient or uninteresting.
 | Group | n | Prevalence | AUC | Cases reached | Calibration gap |
 |---|---|---|---|---|---|
 | **Access to care** | | | | | |
-| Has coverage | 48,233 | 14.1% | 0.7868 | 50.2% | −0.0002 |
-| No coverage | 2,503 | 11.3% | 0.8134 | **39.4%** | +0.0024 |
-| Could not afford a doctor | 4,180 | 17.1% | 0.7628 | 59.6% | +0.0054 |
+| Has coverage | 48,233 | 14.1% | 0.7698 | 50.0% | +0.0022 |
+| No coverage | 2,503 | 11.3% | 0.7905 | **42.2%** | +0.0102 |
+| Could not afford a doctor | 4,180 | 17.1% | 0.7476 | 57.5% | +0.0012 |
 | **Household income** | | | | | |
-| Under $25k | 11,418 | 22.7% | 0.7318 | 67.3% | −0.0022 |
-| $25k-50k | 12,455 | 15.5% | 0.7558 | 48.8% | +0.0039 |
-| Over $50k | 26,863 | 9.5% | 0.7965 | 32.7% | −0.0011 |
+| Under $25k | 11,418 | 22.7% | 0.7062 | 62.2% | −0.0172 |
+| $25k-50k | 12,455 | 15.5% | 0.7396 | 49.7% | +0.0056 |
+| Over $50k | 26,863 | 9.5% | 0.7809 | 37.0% | +0.0097 |
 | **Age** | | | | | |
-| 18-44 | 10,962 | 4.2% | 0.8159 | **7.6%** | −0.0021 |
-| 45-64 | 21,855 | 13.5% | 0.7815 | 47.3% | +0.0006 |
-| 65+ | 17,919 | 20.5% | 0.7143 | 57.0% | +0.0003 |
+| 18-44 | 10,962 | 4.2% | 0.7952 | **5.7%** | −0.0026 |
+| 45-64 | 21,855 | 13.5% | 0.7662 | 40.9% | −0.0000 |
+| 65+ | 17,919 | 20.5% | 0.6827 | 62.2% | +0.0091 |
 | **Sex** | | | | | |
-| Female | 28,531 | 12.9% | 0.7925 | 46.0% | +0.0014 |
-| Male | 22,205 | 15.2% | 0.7813 | 53.8% | −0.0020 |
+| Female | 28,531 | 12.9% | 0.7737 | 50.8% | +0.0143 |
+| Male | 22,205 | 15.2% | 0.7692 | 48.5% | −0.0124 |
 | **Education** | | | | | |
-| High school or less | 15,225 | 19.3% | 0.7480 | 59.2% | −0.0021 |
-| Some college or more | 35,511 | 11.6% | 0.7967 | 43.0% | +0.0008 |
+| High school or less | 15,225 | 19.3% | 0.7303 | 57.0% | −0.0082 |
+| Some college or more | 35,511 | 11.6% | 0.7794 | 44.4% | +0.0073 |
 
-Three things to take from this.
+Four things to take from this.
 
-**Calibration is sound everywhere.** Every gap is inside ±0.006 — the model
-does not systematically overstate or understate risk for any group tested. That
-matters more than it sounds: a group whose risk is quietly understated would be
-pushed down every queue the tool ever builds, invisibly.
+**Calibration is acceptable but not flawless.** Gaps run to −0.0172 for the
+poorest band and +0.0143 for women — the card slightly understates risk for
+low-income attendees and slightly overstates it for women. On the 17-question
+model the same gaps are all inside ±0.006, so this is a cost of the short form
+rather than a flaw in the approach. It is small enough not to reorder the queue
+much and large enough to state.
 
-**Most of the recall spread is the tool working correctly.** Reaching 67.3% of
-cases in the poorest band and 32.7% in the richest is not a malfunction; it is
+**Most of the recall spread is the tool working correctly.** Reaching 62.2% of
+cases in the poorest band and 37.0% in the richest is not a malfunction; it is
 scarce kits following need, which is the entire point. Reading a large recall
 gap as automatic unfairness would be the wrong inference here.
 
 **One gap is a genuine problem.** People with **no health coverage are reached
-at 39.4% against 50.2% for the insured** — the wrong direction for the group
-least likely to be diagnosed anywhere else. The mechanism is visible in the
-same row: their *measured* prevalence is 11.3%, below the 14.1% of the insured,
-which is not credible as a statement about disease and is very credible as a
-statement about diagnosis. This is the self-report limitation from Section 2,
-showing up as a measurable equity cost rather than a caveat. A site serving a
-largely uninsured population should treat the ranking as a starting point and
-lower its threshold accordingly.
+at 42.2% against 50.0% for the insured** — the wrong direction for the group
+least likely to be diagnosed anywhere else. The mechanism is visible in the same
+row: their *measured* prevalence is 11.3%, below the 14.1% of the insured, which
+is not credible as a statement about disease and is very credible as a statement
+about diagnosis. This is the self-report limitation from Section 2, showing up
+as a measurable equity cost rather than a caveat. A site serving a largely
+uninsured population should treat the ranking as a starting point and lower its
+threshold accordingly.
 
-**Under-45s are effectively invisible**, reached at 7.6%. Early-onset type 2
-diabetes is rising, and this instrument will not find it. That is a hard
-boundary on where the tool should be deployed, not a tuning problem.
+**Under-45s are effectively invisible**, reached at 5.7%. Early-onset type 2
+diabetes is rising, and this instrument will not find it. That is a hard boundary
+on where the tool should be deployed, and it is carried into the recommendation
+in Section 6 rather than left here as a footnote.
+
+Two questions cost something in equity terms, and it is visible in the reference
+comparison. On the 17-question model the access-to-care recall gap is 0.203 and
+the age gap 0.494; on the shipped card they are 0.153 and 0.565. The short form
+narrows the insurance gap and widens the age gap, because with only age and
+self-rated health to work with, age does more of the ranking. Both sets of
+figures are in `results/fairness.json`.
 
 ### Calibration
 

@@ -84,13 +84,43 @@ class TestThresholds:
 
 
 class TestPublishedFairnessResults:
-    def test_calibration_is_sound_across_every_group(self, results_fairness):
-        """The report claims every calibration gap is inside +/-0.006."""
+    def test_shipped_card_calibration_stays_within_a_stated_bound(
+        self, results_fairness
+    ):
+        """The card is a two-question form, so its calibration is looser than
+        the 17-question model's. The report states gaps reaching -0.0172; this
+        pins a bound tight enough that a drift large enough to reorder a queue
+        would fail, and honest about the short form's real cost."""
         for axis in results_fairness["axes"].values():
             for label, row in axis["groups"].items():
-                assert abs(row["calibration_gap"]) < 0.006, (
+                assert abs(row["calibration_gap"]) < 0.02, (
                     f"{label} calibration gap is {row['calibration_gap']}"
                 )
+
+    def test_the_reference_model_is_better_calibrated_than_the_card(
+        self, results_fairness
+    ):
+        """The report attributes the card's looser calibration to the short
+        form rather than to the approach. That claim is checkable."""
+        card = max(
+            abs(row["calibration_gap"])
+            for axis in results_fairness["axes"].values()
+            for row in axis["groups"].values()
+        )
+        reference = max(
+            abs(row["calibration_gap"])
+            for axis in results_fairness["reference_axes"].values()
+            for row in axis["groups"].values()
+        )
+        assert reference < card, (
+            "the 17-question model is no longer better calibrated than the "
+            "card, so the report's explanation for the gap is wrong"
+        )
+
+    def test_the_audit_covers_what_actually_ships(self, results_fairness):
+        """Auditing the 17-question model would examine something no site runs."""
+        assert "two-question card" in results_fairness["audited"]
+        assert "reference_axes" in results_fairness
 
     def test_the_uninsured_gap_is_still_reported(self, results_fairness):
         """The report singles this out; if it closes, the prose must change."""
