@@ -59,17 +59,15 @@ def results():
     """The generated results files, or a skip if the pipeline has not been run."""
     import json
 
+    import receipt
+
+    # Derived from the receipt's own list rather than repeated here. When a new
+    # results file was added to the pipeline, a second hand-maintained copy of
+    # this list went stale and every receipt test failed with a KeyError far
+    # from the cause.
     paths = {
-        name: ROOT / "results" / f"{name}.json"
-        for name in (
-            "cv_results",
-            "test_results",
-            "parsimony_results",
-            "fairness",
-            "tuning",
-            "baselines",
-            "lookup_table",
-        )
+        name.removesuffix(".json"): ROOT / "results" / name
+        for name in receipt.REQUIRED_RESULTS
     }
     missing = [p.name for p in paths.values() if not p.exists()]
     if missing:

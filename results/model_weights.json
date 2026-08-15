@@ -1,0 +1,503 @@
+{
+  "generated_by": "src/export_model.py",
+  "model": "LogisticRegression, unweighted, on the plus_clinical tier",
+  "why_not_the_best_model": "Gradient boosting scores 0.8303 cross-validated against this model's 0.8233. Logistic regression is exported anyway because it reproduces exactly in the browser and decomposes into per-answer contributions, so the page can explain a score instead of only asserting one.",
+  "trained_on": "202,944 BRFSS 2015 respondents (80% training split)",
+  "test_roc_auc": 0.8192,
+  "test_brier": 0.0999,
+  "population_prevalence": 0.1393,
+  "baseline_risk": 0.0818,
+  "baseline_note": "Risk for someone at the population average on every question. It is below the population prevalence because the model is non-linear and the risk distribution has a long upper tail, not because the defaults are biased downward.",
+  "max_round_trip_error": 7.216449660063518e-16,
+  "scoring": "logit = intercept + sum over fields of coefficient * (value - mean) / scale;  risk = 1 / (1 + exp(-logit)). Each term is that field's contribution, which is what the page shows as the breakdown.",
+  "not_a_diagnosis": "A probability estimated from survey answers, not a blood test. It is a reason to get tested, never a substitute for testing.",
+  "intercept": -4.232532389677054,
+  "fields": [
+    {
+      "name": "Age",
+      "coefficient": 0.3827197941165035,
+      "mean": 8.03282678965626,
+      "scale": 3.0513799829221417,
+      "populationMean": 8.03282678965626,
+      "question": "Which age band are you in?",
+      "options": [
+        {
+          "value": 1,
+          "label": "18-24"
+        },
+        {
+          "value": 2,
+          "label": "25-29"
+        },
+        {
+          "value": 3,
+          "label": "30-34"
+        },
+        {
+          "value": 4,
+          "label": "35-39"
+        },
+        {
+          "value": 5,
+          "label": "40-44"
+        },
+        {
+          "value": 6,
+          "label": "45-49"
+        },
+        {
+          "value": 7,
+          "label": "50-54"
+        },
+        {
+          "value": 8,
+          "label": "55-59"
+        },
+        {
+          "value": 9,
+          "label": "60-64"
+        },
+        {
+          "value": 10,
+          "label": "65-69"
+        },
+        {
+          "value": 11,
+          "label": "70-74"
+        },
+        {
+          "value": 12,
+          "label": "75-79"
+        },
+        {
+          "value": 13,
+          "label": "80+"
+        }
+      ],
+      "kind": "band",
+      "label": "Age",
+      "aliases": [
+        "age",
+        "age_band",
+        "ageband",
+        "age_years",
+        "years"
+      ],
+      "years": true
+    },
+    {
+      "name": "Education",
+      "coefficient": -0.030269316661308946,
+      "mean": 5.049925102491327,
+      "scale": 0.9863817644527818,
+      "populationMean": 5.049925102491327,
+      "question": "What is the highest grade or year of school you completed?",
+      "options": [
+        {
+          "value": 1,
+          "label": "No school"
+        },
+        {
+          "value": 2,
+          "label": "Elementary"
+        },
+        {
+          "value": 3,
+          "label": "Some high school"
+        },
+        {
+          "value": 4,
+          "label": "High school graduate"
+        },
+        {
+          "value": 5,
+          "label": "Some college"
+        },
+        {
+          "value": 6,
+          "label": "College graduate"
+        }
+      ],
+      "kind": "band",
+      "label": "Education",
+      "aliases": [
+        "education",
+        "edu",
+        "education_level"
+      ]
+    },
+    {
+      "name": "Income",
+      "coefficient": -0.10651470901467797,
+      "mean": 6.050831756543677,
+      "scale": 2.0726558842356524,
+      "populationMean": 6.050831756543677,
+      "question": "Which income band is your household in?",
+      "options": [
+        {
+          "value": 1,
+          "label": "<$10k"
+        },
+        {
+          "value": 2,
+          "label": "$10-15k"
+        },
+        {
+          "value": 3,
+          "label": "$15-20k"
+        },
+        {
+          "value": 4,
+          "label": "$20-25k"
+        },
+        {
+          "value": 5,
+          "label": "$25-35k"
+        },
+        {
+          "value": 6,
+          "label": "$35-50k"
+        },
+        {
+          "value": 7,
+          "label": "$50-75k"
+        },
+        {
+          "value": 8,
+          "label": "$75k+"
+        }
+      ],
+      "kind": "band",
+      "label": "Household income",
+      "aliases": [
+        "income",
+        "income_band",
+        "household_income"
+      ]
+    },
+    {
+      "name": "GenHlth",
+      "coefficient": 0.570937666156679,
+      "mean": 2.5118357773573003,
+      "scale": 1.0683754305956443,
+      "populationMean": 2.5118357773573003,
+      "question": "Would you say your health in general is excellent, very good, good, fair, or poor?",
+      "options": [
+        {
+          "value": 1,
+          "label": "Excellent"
+        },
+        {
+          "value": 2,
+          "label": "Very good"
+        },
+        {
+          "value": 3,
+          "label": "Good"
+        },
+        {
+          "value": 4,
+          "label": "Fair"
+        },
+        {
+          "value": 5,
+          "label": "Poor"
+        }
+      ],
+      "kind": "band",
+      "label": "General health",
+      "aliases": [
+        "genhlth",
+        "general_health",
+        "health",
+        "gen_hlth"
+      ]
+    },
+    {
+      "name": "MentHlth",
+      "coefficient": -0.026786290292839837,
+      "mean": 3.189796199936928,
+      "scale": 7.417595440588827,
+      "populationMean": 3.189796199936928,
+      "question": "In the past 30 days, how many days was your mental health not good?",
+      "options": null,
+      "kind": "number",
+      "label": "Poor mental-health days (last 30)",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "days",
+      "aliases": [
+        "menthlth",
+        "mental_health_days",
+        "ment_hlth"
+      ]
+    },
+    {
+      "name": "PhysHlth",
+      "coefficient": -0.06213353416159603,
+      "mean": 4.250817959634185,
+      "scale": 8.725624601014863,
+      "populationMean": 4.250817959634185,
+      "question": "In the past 30 days, how many days was your physical health not good?",
+      "options": null,
+      "kind": "number",
+      "label": "Poor physical-health days (last 30)",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "days",
+      "aliases": [
+        "physhlth",
+        "physical_health_days",
+        "phys_hlth"
+      ]
+    },
+    {
+      "name": "BMI",
+      "coefficient": 0.4088337021691698,
+      "mean": 28.377961408073162,
+      "scale": 6.598276964478023,
+      "populationMean": 28.377961408073162,
+      "question": null,
+      "options": null,
+      "kind": "number",
+      "label": "BMI",
+      "min": 12,
+      "max": 70,
+      "step": 0.1,
+      "unit": "kg/m\u00b2",
+      "aliases": [
+        "bmi",
+        "body_mass_index"
+      ]
+    },
+    {
+      "name": "Sex",
+      "coefficient": 0.254515931682221,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.441013284452854,
+      "question": "What is your sex?",
+      "options": null,
+      "kind": "binary",
+      "label": "Male",
+      "yes": "Male",
+      "no": "Female",
+      "aliases": [
+        "sex",
+        "gender",
+        "male"
+      ]
+    },
+    {
+      "name": "DiffWalk",
+      "coefficient": 0.12490475183254188,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.16815968937243772,
+      "question": "Do you have serious difficulty walking or climbing stairs?",
+      "options": null,
+      "kind": "binary",
+      "label": "Serious difficulty walking or climbing stairs",
+      "aliases": [
+        "diffwalk",
+        "diff_walk",
+        "difficulty_walking"
+      ]
+    },
+    {
+      "name": "Stroke",
+      "coefficient": 0.13735193473994847,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.040405234941658784,
+      "question": "Have you ever been told you had a stroke?",
+      "options": null,
+      "kind": "binary",
+      "label": "Ever told you had a stroke",
+      "aliases": [
+        "stroke"
+      ]
+    },
+    {
+      "name": "HeartDiseaseorAttack",
+      "coefficient": 0.22282394093388935,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.09424767423525701,
+      "question": "Have you ever been told you had coronary heart disease or a heart attack?",
+      "options": null,
+      "kind": "binary",
+      "label": "Coronary heart disease or heart attack",
+      "aliases": [
+        "heartdiseaseorattack",
+        "heart_disease",
+        "chd",
+        "heart"
+      ]
+    },
+    {
+      "name": "Smoker",
+      "coefficient": -0.008775114189826573,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.4428610848312835,
+      "question": "Have you smoked at least 100 cigarettes in your life?",
+      "options": null,
+      "kind": "binary",
+      "label": "Smoked 100+ cigarettes in your life",
+      "aliases": [
+        "smoker",
+        "smoking",
+        "smoke"
+      ]
+    },
+    {
+      "name": "PhysActivity",
+      "coefficient": -0.051690815041662876,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.7569920766319773,
+      "question": "Have you done physical activity in the past 30 days outside of work?",
+      "options": null,
+      "kind": "binary",
+      "label": "Physical activity in the last 30 days",
+      "aliases": [
+        "physactivity",
+        "phys_activity",
+        "exercise",
+        "active"
+      ]
+    },
+    {
+      "name": "Fruits",
+      "coefficient": -0.06622689415081741,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.6344262456638284,
+      "question": "Do you eat fruit one or more times per day?",
+      "options": null,
+      "kind": "binary",
+      "label": "Eats fruit daily",
+      "aliases": [
+        "fruits",
+        "fruit"
+      ]
+    },
+    {
+      "name": "Veggies",
+      "coefficient": -0.02355276261579524,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.811425812046673,
+      "question": "Do you eat vegetables one or more times per day?",
+      "options": null,
+      "kind": "binary",
+      "label": "Eats vegetables daily",
+      "aliases": [
+        "veggies",
+        "vegetables",
+        "veg"
+      ]
+    },
+    {
+      "name": "HvyAlcoholConsump",
+      "coefficient": -0.7623765343725836,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.055729659413434246,
+      "question": "Are you a heavy drinker (>14 drinks/week for men, >7 for women)?",
+      "options": null,
+      "kind": "binary",
+      "label": "Heavy drinker",
+      "aliases": [
+        "hvyalcoholconsump",
+        "heavy_alcohol",
+        "alcohol"
+      ]
+    },
+    {
+      "name": "AnyHealthcare",
+      "coefficient": 0.09290302995840931,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.9511490854619994,
+      "question": "Do you have any kind of health care coverage?",
+      "options": null,
+      "kind": "binary",
+      "label": "Has health-care coverage",
+      "aliases": [
+        "anyhealthcare",
+        "any_healthcare",
+        "insurance",
+        "insured"
+      ]
+    },
+    {
+      "name": "NoDocbcCost",
+      "coefficient": 0.026089440566824006,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.0846243298643961,
+      "question": "In the past 12 months, was there a time you needed a doctor but could not afford one?",
+      "options": null,
+      "kind": "binary",
+      "label": "Skipped a doctor visit over cost",
+      "aliases": [
+        "nodocbccost",
+        "no_doc_bc_cost",
+        "cost_barrier"
+      ]
+    },
+    {
+      "name": "HighBP",
+      "coefficient": 0.7538279512289576,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.4289951907915484,
+      "question": null,
+      "options": null,
+      "kind": "binary",
+      "label": "Told you have high blood pressure",
+      "aliases": [
+        "highbp",
+        "high_bp",
+        "hypertension",
+        "high_blood_pressure"
+      ]
+    },
+    {
+      "name": "HighChol",
+      "coefficient": 0.5806960491946228,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.42430424156417534,
+      "question": null,
+      "options": null,
+      "kind": "binary",
+      "label": "Told you have high cholesterol",
+      "aliases": [
+        "highchol",
+        "high_chol",
+        "high_cholesterol",
+        "cholesterol"
+      ]
+    },
+    {
+      "name": "CholCheck",
+      "coefficient": 1.185319845989134,
+      "mean": 0.0,
+      "scale": 1.0,
+      "populationMean": 0.9624182040365815,
+      "question": null,
+      "options": null,
+      "kind": "binary",
+      "label": "Cholesterol checked in last 5 years",
+      "aliases": [
+        "cholcheck",
+        "chol_check"
+      ]
+    }
+  ]
+}

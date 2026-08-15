@@ -6,14 +6,15 @@ PYTHON ?= python3
 # a different one, which then cannot import this project's dependencies.
 PYTEST := $(PYTHON) -m pytest
 
-.PHONY: help setup data pipeline tune check mutation verify clean
+.PHONY: help setup data external pipeline tune check mutation verify clean
 
 help:
 	@echo "Two Questions and a Clipboard -- ReverieHacks 2026 Datathon"
 	@echo
 	@echo "  make setup      install dependencies"
 	@echo "  make data       download the dataset from UCI and verify its checksum"
-	@echo "  make pipeline   run the full analysis (~15 min)"
+	@echo "  make external   download the NHANES cycles used for validation"
+	@echo "  make pipeline   run the full analysis (~17 min)"
 	@echo "  make check      lint, type check, and run the test suite"
 	@echo "  make mutation   seed 24 bugs and confirm the tests catch them"
 	@echo "  make verify     everything, from nothing, then print a receipt"
@@ -28,7 +29,10 @@ setup:
 data:
 	$(PYTHON) src/fetch_data.py
 
-pipeline: data
+external:
+	$(PYTHON) src/fetch_external.py
+
+pipeline: data external
 	$(PYTHON) src/train.py
 	$(PYTHON) src/evaluate.py
 	$(PYTHON) src/parsimony.py
@@ -36,6 +40,9 @@ pipeline: data
 	$(PYTHON) src/fairness.py
 	$(PYTHON) src/baselines.py
 	$(PYTHON) src/tune.py
+	$(PYTHON) src/export_model.py
+# Scores the card exported just above, so it has to follow export_tool.
+	$(PYTHON) src/external_validation.py
 	$(PYTHON) src/build_tool.py
 
 tune:
@@ -55,7 +62,15 @@ mutation:
 # how a judge checks that claim without taking anyone's word for it.
 verify:
 	@echo "=== Deleting every generated artifact ==="
+# The two eda_*.png figures come from the notebook, which is not part of
+# `make pipeline`, so deleting figures/ wholesale would remove two files
+# nothing here regenerates. They are preserved and restored around the wipe.
+	@mkdir -p .verify-keep
+	@cp figures/eda_*.png .verify-keep/ 2>/dev/null || true
 	rm -rf data figures results tool
+	@mkdir -p figures
+	@cp .verify-keep/*.png figures/ 2>/dev/null || true
+	@rm -rf .verify-keep
 	@echo
 	@echo "=== Rebuilding from nothing ==="
 	$(MAKE) pipeline

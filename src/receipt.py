@@ -35,6 +35,8 @@ REQUIRED_RESULTS = [
     "tuning.json",
     "baselines.json",
     "lookup_table.json",
+    "external_validation.json",
+    "model_weights.json",
 ]
 
 REQUIRED_FIGURES = [
@@ -45,6 +47,7 @@ REQUIRED_FIGURES = [
     "parsimony.png",
     "fairness.png",
     "baselines.png",
+    "external_validation.png",
 ]
 
 TIERS = ["conversation", "plus_scale", "plus_clinical"]
@@ -133,6 +136,26 @@ def collect_claims(results: dict) -> dict[str, str]:
         claims[f"baseline {rule} recall"] = f"{row['recall'] * 100:.1f}%"
         for model, result in row["models_at_same_capacity"].items():
             claims[f"baseline {rule} vs {model}"] = f"{result['recall'] * 100:.1f}%"
+
+    # External validation. These are the numbers a reader is most likely to
+    # want to check, because they are the ones that could have gone badly.
+    external = results["external_validation"]
+    for name, row in external["pooled"].items():
+        claims[f"NHANES pooled {name} AUC"] = f"{row['roc_auc']:.4f}"
+        claims[f"NHANES pooled {name} yield"] = f"{row['yield_at_20pct'] * 100:.1f}%"
+        claims[f"NHANES pooled {name} lift"] = f"{row['lift_vs_random']:.2f}"
+    for row in external["per_cycle"]:
+        claims[f"NHANES {row['cycle']} lab AUC"] = f"{row['lab']['roc_auc']:.4f}"
+
+    undiagnosed = external["undiagnosed_test"]
+    claims["NHANES undiagnosed count"] = str(undiagnosed["n_undiagnosed"])
+    claims["NHANES lab-positive count"] = f"{undiagnosed['n_lab_positive']:,}"
+    for key in ("caught_at_20pct_diagnosed", "caught_at_20pct_undiagnosed"):
+        claims[f"NHANES {key}"] = f"{undiagnosed[key] * 100:.1f}%"
+    claims["NHANES recall gap"] = f"{undiagnosed['recall_gap'] * 100:.1f}"
+
+    weights = results["model_weights"]
+    claims["intake model AUC"] = f"{weights['test_roc_auc']:.4f}"
 
     return claims
 

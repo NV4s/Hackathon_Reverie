@@ -45,6 +45,28 @@ on paper, finds roughly two and a half times as many cases per test kit as
 first-come-first-served, and beats the standing clinical guideline at the same
 budget while needing less equipment than it does.
 
+### Checked against blood, including where it fails
+
+Everything above is measured on a survey where diabetes is *self-reported*. To
+test whether that matters, the finished card was applied unchanged to **NHANES**
+— an in-person examination survey that draws blood — across three cycles and
+16,373 examined adults.
+
+It transfers. Against a laboratory HbA1c ≥ 6.5% the card scores **0.7783**
+ROC-AUC and finds **48.2%** of confirmed cases at 20% capacity, 2.41× what
+queue order returns. Per cycle the figure is flat across 2013–2018.
+
+It also has a real hole, and this is the finding the report would most want a
+reader to take away. Of 2,042 people whose blood said diabetes, **493 had never
+been told**. At 20% capacity the card flags 54.3% of the already-diagnosed and
+only **31.9%** of those never told — a 22.4-point gap, in precisely the group a
+free screening event exists to reach. Section 2 predicted this from the shape
+of the training label; Section 4 measures it.
+
+The tool remains worth deploying — 31.9% still beats the 20% that queue order
+would reach — but a site whose purpose is finding undiagnosed cases should plan
+against a 1.6× lift, not 2.5×.
+
 ---
 
 ## 1. The problem
@@ -151,8 +173,14 @@ model ranks people by *probability of having diagnosed diabetes*, and is used
 here as a proxy for *probability of having diabetes*. Since undiagnosed cases
 skew toward people with poor healthcare access, the model likely
 **under**-ranks exactly the population a screening event most wants to reach.
-This is a real weakness, it is not fixable with this dataset, and Section 7
-describes what would fix it.
+This is a real weakness and it is not fixable *with this dataset*.
+
+It is, however, measurable with a different one. Section 4 applies the shipped
+card to NHANES, an examination survey that draws blood, and the fear turns out
+to be justified: at 20% capacity the card flags **54.3%** of people whose
+diabetes was already diagnosed but only **31.9%** of those whose blood says
+diabetes and who had never been told. That is the single most important number
+in this report, and it is a mark against the method rather than for it.
 
 ---
 
@@ -385,6 +413,92 @@ roughly tripling the length of the form a volunteer administers to every person
 in a queue. A site that can afford five questions should ask five; the argument
 of this report is that a site that can afford only two is not thereby excluded
 from doing something useful.
+
+### Does it hold up against an actual blood test?
+
+Every number so far is measured on held-out rows of BRFSS 2015. Same survey,
+same year, same sampling frame, and — critically — the same self-reported
+label. Two questions remain open, and the second is the one that matters:
+
+1. Does the card work on people it was not sampled alongside?
+2. Does it work against *diabetes*, or only against *having been told you have
+   diabetes*?
+
+NHANES answers both. It is an in-person examination survey rather than a
+telephone one, and it draws blood, so every examined adult carries a laboratory
+glycohemoglobin. HbA1c ≥ 6.5% is the American Diabetes Association's diagnostic
+threshold and it does not care whether anyone was ever told.
+
+The 65-cell card from `results/lookup_table.json` — survivorship floor included
+— was applied **by lookup, with nothing refitted**, to 16,373 examined adults
+across three cycles. Refitting on NHANES would have measured a model nobody
+deploys.
+
+| Scored against | n | Cases | ROC-AUC | 95% CI | Found at 20% |
+|---|---|---|---|---|---|
+| Self-reported diagnosis | 16,373 | 2,398 | 0.8023 | 0.7938–0.8113 | 51.1% |
+| **Laboratory HbA1c ≥ 6.5%** | 16,373 | 2,042 | **0.7783** | 0.7689–0.7871 | **48.2%** |
+
+Both intervals exclude chance by a wide margin. The transfer figure of 0.8023
+is, if anything, slightly *above* what the card scores on held-out BRFSS rows,
+so nothing about it was specific to the survey it was built on. Against the lab
+outcome it gives up about 0.024 AUC — real, but small enough that the
+operational claim survives: 48.2% of laboratory-confirmed cases found by
+testing a fifth of the queue, 2.41× what queue order would return.
+
+Per cycle, on the lab outcome:
+
+| Cycle | n | Prevalence | ROC-AUC | Found at 20% |
+|---|---|---|---|---|
+| 2013–2014 | 5,686 | 10.5% | 0.7729 | 48.2% |
+| 2015–2016 | 5,432 | 12.8% | 0.7890 | 50.3% |
+| 2017–2018 | 5,255 | 14.2% | 0.7696 | 45.0% |
+
+Measured prevalence climbs across the decade, which is consistent with the
+national trend, and the card's ranking skill is flat across all three. This is
+not one lucky snapshot.
+
+### The undiagnosed, measured at last
+
+Section 2 declared that the model probably under-ranks people who have diabetes
+and have never been told, because the training label rewarded it for finding
+people who had already been through a clinic. That was an argument from first
+principles. NHANES can settle it, because it knows both things: what the blood
+says, and whether a doctor ever said it.
+
+Of the 2,042 people whose blood said diabetes, **493 had never been told**.
+
+At 20% capacity the card flags:
+
+| Group | n | Flagged |
+|---|---|---|
+| Blood says diabetes, already diagnosed | 1,549 | **54.3%** |
+| Blood says diabetes, never told | 493 | **31.9%** |
+
+A 22.4-point gap. The AUC separating diagnosed from undiagnosed *within* the
+lab-positive group is 0.655 — well above the 0.50 that would mean the card
+cannot tell them apart. The declared limitation is real, and it is larger than
+comfortable.
+
+Three things follow, and none of them are that the tool should be discarded:
+
+**It is still better than the alternative for this group.** 31.9% against the
+20% that queue order reaches is a lift of 1.6×. The people a screening event
+most wants to find are still found more often with the card than without it.
+
+**The headline number is not the number to plan against.** A site whose purpose
+is finding undiagnosed cases specifically should expect roughly 1.6×, not the
+2.5× that the top-line figure implies. Section 6 states this in the
+recommendation rather than leaving it here.
+
+**It is a ceiling imposed by the label, not by the method.** The card is a good
+detector of *what a diagnosed case looks like*. Undiagnosed cases differ from
+diagnosed ones partly because they are earlier and milder, and partly because
+their owners have less contact with health care — which is the same access
+gradient the model reads as protective. Training on a lab-confirmed outcome
+would attack this directly, and Section 7 says what that would take.
+
+![External validation](../figures/external_validation.png)
 
 ### Against the rule a clinic would use instead
 
@@ -663,6 +777,15 @@ recommendation above applies to general-population and older adult events. A
 site screening under-45s specifically should test on capacity alone, or use a
 rule built for that population.
 
+**What to expect, honestly, for undiagnosed people.** The headline 2.5× lift is
+measured against a self-reported label, which means it largely describes how
+well the tool re-finds people who already know. Validated against NHANES blood
+work, the lift among people who have diabetes and have never been told is
+**about 1.6×** — 31.9% flagged at 20% capacity, against the 20% queue order
+would reach. That is still worth having, and it is the number a programme whose
+stated purpose is *finding undiagnosed cases* should write into its plan. A
+site that budgets against 2.5× for that population will be disappointed.
+
 **What not to buy.** The full clinical tier adds 0.0167 ROC-AUC over the scale
 tier and requires both a BP cuff and the attendee knowing their cholesterol
 history — which in practice selects for people who already have a regular
@@ -754,12 +877,35 @@ aspirational:
 
 ### What would make it materially better
 
-Validation against a dataset with *measured* HbA1c rather than self-reported
-diagnosis. NHANES is the obvious candidate, since it includes lab values for
-participants regardless of whether they had ever been diagnosed, and it would
-directly address both the largest limitation in Section 2 and the uninsured
-recall gap in Section 4. That is the next thing worth doing, and it is a
-different project rather than a tweak to this one.
+The obvious next step in an earlier draft of this report was *validation
+against measured HbA1c*. That has now been done — Section 4 — and the result
+was not flattering: the card reaches 31.9% of undiagnosed cases against 54.3%
+of diagnosed ones. Validating told us the size of the problem. It did not fix
+it.
+
+Fixing it means **training** on a lab-confirmed outcome, not merely testing
+against one. NHANES supports that in principle, and the harmonisation code in
+`src/external_validation.py` already maps its variables onto the BRFSS
+encoding. Two things stand in the way, and both are real:
+
+- **Sample size.** 16,373 examined adults with an HbA1c, against 253,680 BRFSS
+  respondents. The two-question card would survive that; the 21-question model
+  probably would not, and the equipment-tier comparison would lose most of its
+  resolution.
+- **Survey weights.** NHANES has a complex multi-stage design with its own
+  weights, and the fasting subsample carries a different weight again. Ignoring
+  them is defensible for a ranking on BRFSS; it is much less defensible on
+  NHANES, where the subsample is deliberately not self-weighting.
+
+The honest version is a hybrid: train on BRFSS for resolution, then recalibrate
+the tier cutoffs against NHANES so the priority bands mean what they claim for
+undiagnosed people specifically. That is a real project rather than a tweak to
+this one, but it is now a well-specified one, which it was not before.
+
+Beyond that, the thing that would help most is not more data but a partner: a
+screening programme willing to record what the card said, what the test found,
+and how long the queue actually was. Every number in this report is
+retrospective. None of it has met a folding table.
 
 ---
 
@@ -782,14 +928,22 @@ The individual steps, if you would rather watch them:
 ```bash
 pip install -r requirements.txt
 python src/fetch_data.py    # download from UCI, verify checksum   (~10 s)
+python src/fetch_external.py # download 3 NHANES cycles            (~40 s)
 python src/train.py         # 9 model fits, 5-fold CV              (~2.5 min)
 python src/evaluate.py      # held-out scoring, CIs, 4 figures     (~1 min)
 python src/parsimony.py     # greedy question selection            (~3 min)
 python src/fairness.py      # subgroup equity audit                (~30 s)
+python src/baselines.py     # head-to-head against USPSTF          (~30 s)
 python src/export_tool.py   # build the 65-cell lookup table       (~10 s)
-python src/build_tool.py    # inject it into the screening tool    (instant)
+python src/export_model.py  # export the 21-question model to JSON (~20 s)
+python src/external_validation.py  # score the card against blood  (~30 s)
+python src/build_tool.py    # inject it all into the tool          (instant)
 python src/tune.py          # optional: the hyperparameter search  (~4 min)
 ```
+
+The two data steps are independent of each other and of everything else;
+`external_validation.py` must follow `export_tool.py`, because it scores the
+card that step exports rather than a model of its own.
 
 All randomness is seeded (`random_state=42`), and consecutive runs reproduce
 every `results/*.json` byte-for-byte apart from timing fields. Every number in

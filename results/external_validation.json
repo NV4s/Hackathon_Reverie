@@ -1,0 +1,122 @@
+{
+  "method": "The 65-cell card exported by src/export_tool.py is applied by lookup to NHANES examined adults. Nothing is refitted. NHANES is an in-person examination survey with a laboratory HbA1c, so the card can be scored against measured diabetes rather than against self-reported diagnosis.",
+  "source": "CDC NHANES, cycles 2013-2014, 2015-2016, 2017-2018",
+  "source_url": "https://wwwn.cdc.gov/nchs/nhanes/",
+  "lab_threshold": "HbA1c >= 6.5% (ADA diagnostic)",
+  "n_pooled": 16373,
+  "capacity": 0.2,
+  "pooled": {
+    "self_reported": {
+      "outcome": "self-reported diagnosis",
+      "n": 16373,
+      "cases": 2274,
+      "prevalence": 0.1389,
+      "roc_auc": 0.8023,
+      "ci_low": 0.7938,
+      "ci_high": 0.8113,
+      "yield_at_20pct": 0.511,
+      "lift_vs_random": 2.55
+    },
+    "lab": {
+      "outcome": "lab HbA1c >= 6.5%",
+      "n": 16373,
+      "cases": 2042,
+      "prevalence": 0.1247,
+      "roc_auc": 0.7783,
+      "ci_low": 0.7689,
+      "ci_high": 0.7871,
+      "yield_at_20pct": 0.4819,
+      "lift_vs_random": 2.41
+    }
+  },
+  "per_cycle": [
+    {
+      "cycle": "2013-2014",
+      "self_reported": {
+        "outcome": "self-reported diagnosis",
+        "n": 5686,
+        "cases": 683,
+        "prevalence": 0.1201,
+        "roc_auc": 0.8017,
+        "ci_low": 0.7871,
+        "ci_high": 0.8156,
+        "yield_at_20pct": 0.5139,
+        "lift_vs_random": 2.57
+      },
+      "lab": {
+        "outcome": "lab HbA1c >= 6.5%",
+        "n": 5686,
+        "cases": 600,
+        "prevalence": 0.1055,
+        "roc_auc": 0.7729,
+        "ci_low": 0.7568,
+        "ci_high": 0.7896,
+        "yield_at_20pct": 0.4817,
+        "lift_vs_random": 2.41
+      }
+    },
+    {
+      "cycle": "2015-2016",
+      "self_reported": {
+        "outcome": "self-reported diagnosis",
+        "n": 5432,
+        "cases": 785,
+        "prevalence": 0.1445,
+        "roc_auc": 0.8021,
+        "ci_low": 0.7865,
+        "ci_high": 0.8161,
+        "yield_at_20pct": 0.5108,
+        "lift_vs_random": 2.55
+      },
+      "lab": {
+        "outcome": "lab HbA1c >= 6.5%",
+        "n": 5432,
+        "cases": 696,
+        "prevalence": 0.1281,
+        "roc_auc": 0.789,
+        "ci_low": 0.7728,
+        "ci_high": 0.8049,
+        "yield_at_20pct": 0.5029,
+        "lift_vs_random": 2.51
+      }
+    },
+    {
+      "cycle": "2017-2018",
+      "self_reported": {
+        "outcome": "self-reported diagnosis",
+        "n": 5255,
+        "cases": 806,
+        "prevalence": 0.1534,
+        "roc_auc": 0.8009,
+        "ci_low": 0.7867,
+        "ci_high": 0.8143,
+        "yield_at_20pct": 0.4801,
+        "lift_vs_random": 2.4
+      },
+      "lab": {
+        "outcome": "lab HbA1c >= 6.5%",
+        "n": 5255,
+        "cases": 746,
+        "prevalence": 0.142,
+        "roc_auc": 0.7696,
+        "ci_low": 0.7536,
+        "ci_high": 0.7846,
+        "yield_at_20pct": 0.4504,
+        "lift_vs_random": 2.25
+      }
+    }
+  ],
+  "undiagnosed_test": {
+    "question": "Among people whose blood says diabetes, is the card worse at surfacing those who were never diagnosed?",
+    "n_lab_positive": 2042,
+    "n_diagnosed": 1549,
+    "n_undiagnosed": 493,
+    "mean_score_diagnosed": 0.259,
+    "mean_score_undiagnosed": 0.1954,
+    "caught_at_20pct_diagnosed": 0.5429,
+    "caught_at_20pct_undiagnosed": 0.3185,
+    "recall_gap": 0.2245,
+    "auc_separating_diagnosed_from_not": 0.6551,
+    "reading": "An AUC near 0.50 means the card cannot tell the two groups apart, so it is not selectively blind to the undiagnosed. Above 0.60 would confirm the limitation the report declares."
+  }
+}

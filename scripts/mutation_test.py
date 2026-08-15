@@ -41,6 +41,50 @@ SRC = ROOT / "src"
 #
 # (file, find, replace, description, kind)
 MUTATIONS: list[tuple[str, str, str, str, str]] = [
+    # --- External validation: the only lab-confirmed check -------------------
+    (
+        "external_validation.py",
+        "HBA1C_DIABETES_THRESHOLD = 6.5",
+        "HBA1C_DIABETES_THRESHOLD = 7.0",
+        "move the diagnostic HbA1c cut-point off the ADA threshold",
+        "constant",
+    ),
+    (
+        "external_validation.py",
+        "    if years < 25:\n        return 1",
+        "    if years < 25:\n        return 2",
+        "shift the NHANES age harmonisation by one band",
+        "behaviour",
+    ),
+    (
+        "external_validation.py",
+        "    return min(13, int((years - 25) // 5) + 2)",
+        "    return min(13, int((years - 25) // 5) + 3)",
+        "offset every harmonised NHANES age band",
+        "behaviour",
+    ),
+    (
+        "external_validation.py",
+        '"recall_gap": round(caught_known - caught_unknown, 4),',
+        '"recall_gap": round(caught_unknown - caught_known, 4),',
+        "reverse the undiagnosed recall gap",
+        "behaviour",
+    ),
+    # --- Exported model: what the browser actually runs -----------------------
+    (
+        "export_model.py",
+        '"populationMean": float(X_train[feature].mean()),',
+        '"populationMean": 0.0,',
+        "make an unanswered question mean 'no' instead of 'average'",
+        "behaviour",
+    ),
+    (
+        "export_model.py",
+        "    for index, feature in enumerate([*numeric, *binary]):",
+        "    for index, feature in enumerate([*binary, *numeric]):",
+        "attach every coefficient to the wrong question",
+        "behaviour",
+    ),
     # --- Feature tiering: the project's central claim -----------------------
     (
         "preprocess.py",

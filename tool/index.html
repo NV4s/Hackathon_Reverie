@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Rank a screening queue for diabetes testing using two spoken questions and no clinical equipment.">
-<title>Two-Question Diabetes Triage</title>
+<meta name="description" content="Rank a screening queue for diabetes testing using two spoken questions and no clinical equipment. Validated against laboratory HbA1c on 16,373 NHANES adults.">
+<title>The Triage Dial</title>
 <style>
   /* ---- Tokens: light is the base, both themes defined at token level ---- */
   :root {
@@ -26,8 +26,10 @@
     --p2-wash: #f8eede;
     --p3-wash: #e8f0e4;
     --p4-wash: #e4edf1;
+    --track: #e6ecea;
     --focus: #0f6e64;
     --shadow: 0 1px 2px rgba(16, 32, 29, .06), 0 6px 18px rgba(16, 32, 29, .05);
+    --shadow-lift: 0 2px 4px rgba(16, 32, 29, .07), 0 14px 38px rgba(16, 32, 29, .09);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -50,8 +52,10 @@
       --p2-wash: #2c2313;
       --p3-wash: #1c2a1a;
       --p4-wash: #17252b;
+      --track: #1e2b28;
       --focus: #5fb8ab;
       --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .3);
+      --shadow-lift: 0 2px 6px rgba(0, 0, 0, .5), 0 16px 40px rgba(0, 0, 0, .42);
     }
   }
 
@@ -74,8 +78,10 @@
     --p2-wash: #2c2313;
     --p3-wash: #1c2a1a;
     --p4-wash: #17252b;
+    --track: #1e2b28;
     --focus: #5fb8ab;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .3);
+    --shadow-lift: 0 2px 6px rgba(0, 0, 0, .5), 0 16px 40px rgba(0, 0, 0, .42);
   }
 
   * { box-sizing: border-box; }
@@ -90,357 +96,365 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  .wrap {
-    max-width: 62rem;
-    margin: 0 auto;
-    padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 2rem) 4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
-  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
 
-  /* ---- Masthead ---- */
-  .masthead { display: flex; flex-direction: column; gap: .75rem; }
+  /* ---------------------------- Masthead ---------------------------- */
+
+  .masthead { margin-bottom: 22px; }
 
   .eyebrow {
-    font-size: .72rem;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: var(--accent);
-    font-weight: 600;
+    font-size: 11px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 8px;
   }
 
   h1 {
-    font-family: ui-serif, Georgia, "Times New Roman", serif;
-    font-weight: 600;
-    font-size: clamp(1.9rem, 5vw, 2.8rem);
-    line-height: 1.1;
-    letter-spacing: -.015em;
-    text-wrap: balance;
-    margin: 0;
+    font-size: clamp(28px, 4.4vw, 40px); line-height: 1.12;
+    margin: 0 0 10px; letter-spacing: -.021em; font-weight: 700;
   }
 
   .standfirst {
-    color: var(--ink-soft);
-    max-width: 46ch;
-    font-size: 1.03rem;
-    margin: 0;
+    margin: 0; max-width: 62ch; color: var(--ink-soft); font-size: 16.5px;
   }
 
-  /* ---- Panels ---- */
+  /* ------------------------------ Tabs ------------------------------ */
+
+  .tabs {
+    display: flex; gap: 4px; margin: 26px 0 20px; padding: 4px;
+    background: var(--panel-sunk); border: 1px solid var(--rule);
+    border-radius: 12px; overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex: 1 1 auto; white-space: nowrap; appearance: none; border: 0;
+    background: transparent; color: var(--ink-soft); font: inherit;
+    font-size: 14.5px; font-weight: 600; padding: 9px 16px;
+    border-radius: 9px; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] {
+    background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
+  }
+  .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+  /* ----------------------------- Panels ----------------------------- */
+
   .panel {
-    background: var(--panel);
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    box-shadow: var(--shadow);
+    background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow);
+    margin-bottom: 16px;
   }
 
   .panel-head {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--rule);
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 4px;
   }
 
   .panel-title {
-    font-family: ui-serif, Georgia, serif;
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin: 0;
+    font-size: 12px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 700; margin: 0;
   }
 
-  .panel-note { font-size: .82rem; color: var(--ink-faint); margin: 0; }
+  .panel-note { font-size: 13px; color: var(--ink-faint); margin: 0; }
 
-  /* ---- Questions ---- */
-  .qblock { padding: 1.25rem; border-bottom: 1px solid var(--rule); }
-  .qblock:last-of-type { border-bottom: 0; }
+  /* --------------------- The dial: console layout -------------------- */
 
-  .qlabel {
-    display: flex;
-    gap: .6rem;
-    align-items: baseline;
-    margin-bottom: .85rem;
+  .console {
+    display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    gap: 16px; align-items: start;
   }
 
-  .qnum {
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: .74rem;
-    color: var(--accent);
-    border: 1px solid var(--rule-strong);
-    border-radius: 2px;
-    padding: .05rem .35rem;
-    flex: none;
+  @media (max-width: 860px) {
+    .console { grid-template-columns: 1fr; }
   }
 
-  .qtext { font-weight: 500; font-size: 1rem; }
+  .controls { display: flex; flex-direction: column; gap: 16px; }
 
-  fieldset { border: 0; margin: 0; padding: 0; }
-  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
 
-  .options { display: flex; flex-wrap: wrap; gap: .4rem; }
-  .options.ages { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+  .field-label {
+    display: block; font-weight: 650; font-size: 14.5px; margin-bottom: 3px;
+  }
 
-  .opt { position: relative; }
+  .field-hint {
+    display: block; font-size: 13px; color: var(--ink-faint);
+    margin-bottom: 9px; line-height: 1.45;
+  }
+
+  /* Segmented selectors: the modernised stand-in for the wheel's
+     stacked option lists. Radio inputs stay real for keyboard and
+     screen-reader users; only their painted appearance changes. */
+  .options { display: grid; gap: 6px; }
+  .options.stack { grid-template-columns: 1fr; }
+  .options.grid { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+
+  .opt { position: relative; display: block; cursor: pointer; }
+  /* The radio is taken out of the paint but left in the accessibility tree and
+     the tab order. Stretching a transparent input across the label instead
+     makes the input and its own <span> intercept each other's clicks. */
   .opt input {
-    position: absolute;
-    opacity: 0;
-    width: 100%; height: 100%;
-    margin: 0; cursor: pointer;
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+    border: 0;
   }
-
   .opt span {
-    display: block;
-    text-align: center;
-    padding: .6rem .8rem;
-    border: 1px solid var(--rule-strong);
-    border-radius: 3px;
-    background: var(--panel-sunk);
-    font-size: .92rem;
-    font-weight: 500;
-    color: var(--ink-soft);
-    transition: background .12s, border-color .12s, color .12s;
-    user-select: none;
+    display: block; text-align: center; padding: 9px 10px;
+    border: 1px solid var(--rule-strong); border-radius: 9px;
+    background: var(--panel); font-size: 14px; font-weight: 550;
+    color: var(--ink-soft); cursor: pointer; user-select: none;
+    transition: border-color .14s, background .14s, color .14s, transform .1s;
   }
-
-  .options.ages .opt span { font-family: ui-monospace, Menlo, monospace; font-size: .84rem; }
-
-  .opt input:hover + span { border-color: var(--accent); color: var(--ink); }
-  .opt input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .opt:hover span { border-color: var(--accent); color: var(--ink); }
   .opt input:checked + span {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
+    background: var(--accent); border-color: var(--accent);
+    color: #ffffff; font-weight: 650;
   }
   :root[data-theme="dark"] .opt input:checked + span { color: #08201d; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .opt input:checked + span { color: #08201d; }
   }
+  .opt input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .opt input:active + span { transform: scale(.98); }
 
-  /* ---- Result ---- */
-  .result { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+  /* ------------------------- The gauge itself ------------------------ */
 
-  .result-empty { color: var(--ink-faint); font-style: italic; }
-
-  .verdict {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    flex-wrap: wrap;
+  .readout {
+    background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 14px; box-shadow: var(--shadow-lift);
+    padding: 24px; display: flex; flex-direction: column; align-items: center;
   }
+
+  .gauge { width: 100%; max-width: 400px; display: block; }
+
+  .gauge-track { stroke: var(--track); }
+  .gauge-band { opacity: .95; }
+  .gauge-needle { transition: transform .55s cubic-bezier(.34, 1.4, .5, 1); }
+  .gauge-progress { transition: stroke-dashoffset .55s cubic-bezier(.34, 1.4, .5, 1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gauge-needle, .gauge-progress { transition: none; }
+  }
+
+  .gauge-value {
+    font-size: 42px; font-weight: 700; letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums; fill: var(--ink);
+  }
+  .gauge-caption { font-size: 11.5px; fill: var(--ink-faint); letter-spacing: .04em; }
+  .gauge-tick { fill: var(--ink-faint); font-size: 10px; }
+
+  .verdict { text-align: center; margin-top: 4px; }
 
   .badge {
-    font-family: ui-serif, Georgia, serif;
-    font-size: 1.5rem;
-    font-weight: 600;
-    padding: .5rem 1rem;
-    border-radius: 3px;
-    border-left: 5px solid currentColor;
+    display: inline-block; padding: 5px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; letter-spacing: .02em;
   }
-
   .badge[data-tier="Priority 1"] { color: var(--p1); background: var(--p1-wash); }
   .badge[data-tier="Priority 2"] { color: var(--p2); background: var(--p2-wash); }
   .badge[data-tier="Priority 3"] { color: var(--p3); background: var(--p3-wash); }
   .badge[data-tier="Priority 4"] { color: var(--p4); background: var(--p4-wash); }
 
-  .verdict-copy { flex: 1 1 16rem; }
-  .verdict-copy strong { display: block; font-size: 1.02rem; }
-  .verdict-copy span { color: var(--ink-soft); font-size: .92rem; }
-
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: 1px;
-    background: var(--rule);
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    overflow: hidden;
+  .verdict-lead { font-size: 19px; font-weight: 650; margin: 12px 0 4px; }
+  .verdict-detail {
+    font-size: 14.5px; color: var(--ink-soft); margin: 0 auto; max-width: 42ch;
   }
 
-  .stat { background: var(--panel); padding: .8rem .9rem; }
-  .stat dt {
-    font-size: .7rem;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin: 0 0 .25rem;
+  .empty {
+    color: var(--ink-faint); font-size: 15px; text-align: center;
+    margin: 14px auto 0; max-width: 34ch;
   }
-  .stat dd {
-    margin: 0;
-    font-family: ui-monospace, Menlo, monospace;
-    font-variant-numeric: tabular-nums;
-    font-size: 1.32rem;
-    font-weight: 600;
+
+  .corroborate {
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule);
+    width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
   }
-  .stat small { display: block; font-family: system-ui, sans-serif; font-size: .74rem; color: var(--ink-faint); font-weight: 400; }
+  .stat { text-align: center; }
+  .stat-value {
+    font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em; display: block;
+  }
+  .stat-label {
+    font-size: 11.5px; color: var(--ink-faint); text-transform: uppercase;
+    letter-spacing: .06em; font-weight: 600;
+  }
 
   .floor-note {
-    margin: 0;
-    padding: .7rem .9rem;
-    border-left: 3px solid var(--p2);
-    background: var(--p2-wash);
-    font-size: .85rem;
-    color: var(--ink-soft);
-    border-radius: 0 3px 3px 0;
+    margin-top: 14px; font-size: 13px; color: var(--ink-soft);
+    background: var(--panel-sunk); border-left: 3px solid var(--p2);
+    padding: 10px 13px; border-radius: 0 8px 8px 0; width: 100%;
   }
 
-  /* ---- Planner ---- */
-  .planner { padding: 1.25rem; display: grid; gap: 1.25rem; grid-template-columns: minmax(13rem, 1fr) 2fr; }
-  @media (max-width: 40rem) { .planner { grid-template-columns: 1fr; } }
+  /* ---------------------- Contribution breakdown --------------------- */
 
-  .planner-inputs { display: flex; flex-direction: column; gap: .8rem; }
+  .contrib { display: flex; flex-direction: column; gap: 3px; }
 
-  .field { display: flex; flex-direction: column; gap: .3rem; }
-  .field span {
-    font-size: .72rem;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
+  .contrib-row {
+    display: grid; grid-template-columns: minmax(0, 15rem) 1fr auto;
+    align-items: center; gap: 10px; font-size: 13.5px; padding: 2px 0;
   }
-  .field input, .field select {
-    font: inherit;
-    font-size: .95rem;
-    padding: .5rem .6rem;
-    border: 1px solid var(--rule-strong);
-    border-radius: 3px;
-    background: var(--panel-sunk);
-    color: var(--ink);
-  }
-  .field input:focus-visible, .field select:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-  }
-
-  .planner-output { display: flex; flex-direction: column; gap: .9rem; justify-content: center; }
-
-  .headline-figure {
-    font-family: ui-serif, Georgia, serif;
-    font-size: clamp(1.5rem, 4vw, 2.1rem);
-    font-weight: 600;
-    line-height: 1.15;
-    margin: 0;
-  }
-  .headline-figure em { font-style: normal; color: var(--accent); }
-
-  .compare { display: grid; gap: .55rem; }
-  .compare-row { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: .7rem; align-items: center; font-size: .88rem; }
-  .compare-row span:first-child { color: var(--ink-soft); }
-  .bar { height: .7rem; border-radius: 2px; background: var(--rule); overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 2px; }
-  .bar-model i { background: var(--accent); }
-  .bar-random i { background: var(--ink-faint); }
-  .compare-row b {
-    font-family: ui-monospace, Menlo, monospace;
-    font-variant-numeric: tabular-nums;
-    font-size: .95rem;
-  }
-
-  .plan-note { margin: 0; font-size: .84rem; color: var(--ink-faint); }
-
-  /* ---- Matrix ---- */
-  .matrix-scroll { overflow-x: auto; padding: 1.25rem; }
-
-  table { border-collapse: collapse; width: 100%; min-width: 44rem; }
-
-  caption { text-align: left; color: var(--ink-faint); font-size: .82rem; padding-bottom: .8rem; }
-
-  th, td {
-    border: 1px solid var(--rule);
-    padding: .4rem .3rem;
-    text-align: center;
-    font-family: ui-monospace, Menlo, monospace;
-    font-variant-numeric: tabular-nums;
-    font-size: .78rem;
-  }
-
-  thead th {
-    font-family: system-ui, sans-serif;
-    font-size: .7rem;
-    font-weight: 600;
-    color: var(--ink-faint);
-    letter-spacing: .03em;
-  }
-
-  tbody th {
-    font-family: system-ui, sans-serif;
-    text-align: left;
-    padding-left: .6rem;
-    font-size: .82rem;
-    font-weight: 500;
+  .contrib-name {
+    color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .contrib-bar { position: relative; height: 17px; background: var(--panel-sunk); border-radius: 4px; }
+  .contrib-fill { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+  .contrib-fill.up { background: var(--p1); }
+  .contrib-fill.down { background: var(--p3); }
+  .contrib-axis {
+    position: absolute; top: -2px; bottom: -2px; width: 1px;
+    background: var(--rule-strong);
+  }
+  .contrib-value {
+    font-variant-numeric: tabular-nums; font-size: 12.5px;
+    color: var(--ink-faint); min-width: 4.2rem; text-align: right;
+  }
 
+  /* --------------------------- Upload zone --------------------------- */
+
+  .drop {
+    border: 2px dashed var(--rule-strong); border-radius: 12px;
+    padding: 34px 22px; text-align: center; background: var(--panel-sunk);
+    transition: border-color .15s, background .15s;
+  }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop-title { font-weight: 650; font-size: 16px; margin: 0 0 5px; }
+  .drop-sub { color: var(--ink-faint); font-size: 13.5px; margin: 0 0 16px; }
+
+  .btn {
+    appearance: none; border: 1px solid var(--accent); background: var(--accent);
+    color: #fff; font: inherit; font-size: 14.5px; font-weight: 650;
+    padding: 9px 18px; border-radius: 9px; cursor: pointer;
+    transition: filter .14s;
+  }
+  :root[data-theme="dark"] .btn { color: #08201d; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .btn { color: #08201d; }
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn.ghost {
+    background: transparent; color: var(--accent); border-color: var(--rule-strong);
+  }
+  .btn-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+
+  input[type="file"] { display: none; }
+
+  /* ------------------------------ Tables ----------------------------- */
+
+  .scroller { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td {
+    padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  th {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--ink-faint); font-weight: 700; position: sticky; top: 0;
+    background: var(--panel);
+  }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
   td[data-tier="Priority 1"] { background: var(--p1-wash); color: var(--p1); font-weight: 600; }
   td[data-tier="Priority 2"] { background: var(--p2-wash); color: var(--p2); }
   td[data-tier="Priority 3"] { background: var(--p3-wash); color: var(--p3); }
   td[data-tier="Priority 4"] { background: var(--p4-wash); color: var(--p4); }
 
-  td.is-current { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .matrix-cell { text-align: center; cursor: pointer; }
+  .matrix-cell.active { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-  .legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0 1.25rem 1.25rem; font-size: .8rem; }
-  .legend span { display: flex; align-items: center; gap: .4rem; color: var(--ink-soft); }
-  .swatch { width: .85rem; height: .85rem; border-radius: 2px; border: 1px solid var(--rule-strong); }
-
-  /* ---- Notes ---- */
-  .notes { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
-  .note h3 {
-    font-family: ui-serif, Georgia, serif;
-    font-size: 1rem;
-    margin: 0 0 .4rem;
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px;
   }
-  .note p { margin: 0; color: var(--ink-soft); font-size: .92rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; }
+
+  /* ---------------------------- Planner ------------------------------ */
+
+  .planner-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 13px; margin-bottom: 16px;
+  }
+  .planner-grid label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  input[type="number"], select {
+    width: 100%; padding: 8px 10px; font: inherit; font-size: 14.5px;
+    border: 1px solid var(--rule-strong); border-radius: 8px;
+    background: var(--panel); color: var(--ink);
+  }
+  input[type="number"]:focus-visible, select:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 1px;
+  }
+
+  .planner-output {
+    background: var(--panel-sunk); border-radius: 10px; padding: 15px 17px;
+    font-size: 14.5px; line-height: 1.6;
+  }
+  .planner-output strong { font-variant-numeric: tabular-nums; }
+
+  /* ----------------------------- Notices ----------------------------- */
 
   .caution {
-    border-left: 3px solid var(--p1);
-    background: var(--p1-wash);
-    padding: 1rem 1.15rem;
-    border-radius: 0 3px 3px 0;
+    border: 1px solid var(--p1); background: var(--p1-wash); color: var(--p1);
+    border-radius: 12px; padding: 15px 18px; margin: 22px 0;
   }
-  .caution strong { color: var(--p1); }
-  .caution p { margin: .3rem 0 0; color: var(--ink-soft); font-size: .93rem; }
+  .caution strong { display: block; margin-bottom: 4px; font-size: 15px; }
+  .caution p { margin: 0; font-size: 14px; line-height: 1.55; }
+
+  .privacy {
+    display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px;
+    color: var(--ink-soft); background: var(--accent-soft);
+    border-radius: 9px; padding: 11px 14px; margin-top: 14px;
+  }
+
+  .warn-list {
+    margin: 12px 0 0; padding: 11px 14px; border-radius: 9px;
+    background: var(--p2-wash); color: var(--p2); font-size: 13.5px;
+  }
+  .warn-list ul { margin: 6px 0 0; padding-left: 20px; }
+
+  .notes {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px; margin-top: 24px;
+  }
+  .note h3 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--ink-faint); margin: 0 0 6px;
+  }
+  .note p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.55; }
 
   footer {
-    border-top: 1px solid var(--rule);
-    padding-top: 1.25rem;
-    color: var(--ink-faint);
-    font-size: .84rem;
+    margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--rule);
+    font-size: 13px; color: var(--ink-faint); line-height: 1.6;
   }
-  footer a { color: var(--accent); }
+  a { color: var(--accent); }
 
-  @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; animation: none !important; }
+  [hidden] { display: none !important; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
 
-  /* ---- Print: the card the report actually recommends deploying ----
-     On paper the interactive half is dead weight. Printing gives you the
-     65-cell matrix and the caution, full width, in ink-light colours. */
+  /* ------------------------------ Print ------------------------------ */
+
   @media print {
     :root {
-      --ground: #fff; --panel: #fff; --panel-sunk: #fff;
-      --ink: #000; --ink-soft: #333; --ink-faint: #555;
-      --rule: #999; --rule-strong: #666;
-      --p1-wash: #fff; --p2-wash: #fff; --p3-wash: #fff; --p4-wash: #fff;
-      --shadow: none;
+      --panel: #fff; --ground: #fff; --panel-sunk: #fff;
+      --ink: #000; --ink-soft: #222; --ink-faint: #444;
+      --rule: #bbb; --rule-strong: #888; --shadow: none; --shadow-lift: none;
     }
-
-    .qblock, .result, .panel-note, footer, .notes, .planner { display: none; }
-
-    .wrap { max-width: none; padding: 0; gap: 1rem; }
-    .panel { border: 1px solid var(--rule); box-shadow: none; break-inside: avoid; }
-    .matrix-scroll { overflow: visible; padding: .5rem; }
-    table { min-width: 0; font-size: 8pt; }
-
-    h1 { font-size: 16pt; }
-    .standfirst { font-size: 9pt; }
-
-    /* Tier stays legible without background fills. */
+    body { font-size: 11pt; }
+    .wrap { max-width: none; padding: 0; }
+    .tabs, .drop, .btn, .btn-row, .planner-grid { display: none !important; }
+    .panel, .readout { break-inside: avoid; box-shadow: none; border: 1px solid #bbb; }
+    .console { grid-template-columns: 1fr; }
+    /* Every tab's content prints, so a volunteer gets the whole instrument
+       on paper rather than only whichever pane happened to be open. */
+    .pane[hidden] { display: block !important; }
     td[data-tier="Priority 1"] { font-weight: 700; border-width: 2px; }
     td[data-tier="Priority 2"] { font-weight: 600; }
     td[data-tier="Priority 4"] { color: #777; }
-
-    .caution { border: 1px solid #000; break-inside: avoid; }
+    a { text-decoration: none; color: #000; }
+    footer { border-top: 1px solid #999; }
   }
 </style>
 </head>
@@ -450,98 +464,235 @@
 <div class="wrap">
 
   <header class="masthead">
-    <p class="eyebrow">Community screening instrument</p>
-    <h1>Which two questions decide who gets the test kit?</h1>
+    <div class="eyebrow">Two Questions and a Clipboard</div>
+    <h1>The Triage Dial</h1>
     <p class="standfirst">
-      A free screening event has more people in line than it has blood test kits.
-      This instrument ranks the queue using two spoken questions and no equipment.
+      When a free screening event has fewer test kits than people, someone has to
+      decide who gets tested. Usually that is queue order. This decides it with two
+      spoken questions and no equipment &mdash; and it has been checked against
+      actual blood work on <span id="validation-n">16,373</span> adults from a
+      second national survey.
     </p>
   </header>
 
-  <section class="panel" aria-labelledby="ask-title">
-    <div class="panel-head">
-      <h2 class="panel-title" id="ask-title">Ask the attendee</h2>
-      <p class="panel-note">Takes about ten seconds. Nothing to measure.</p>
-    </div>
+  <div class="tabs" role="tablist" aria-label="Tool modes">
+    <button class="tab" role="tab" id="tab-triage" aria-controls="pane-triage" aria-selected="true">
+      Queue triage
+    </button>
+    <button class="tab" role="tab" id="tab-intake" aria-controls="pane-intake" aria-selected="false">
+      Full intake
+    </button>
+    <button class="tab" role="tab" id="tab-upload" aria-controls="pane-upload" aria-selected="false">
+      Upload a queue
+    </button>
+    <button class="tab" role="tab" id="tab-evidence" aria-controls="pane-evidence" aria-selected="false">
+      Evidence
+    </button>
+  </div>
 
-    <div class="qblock">
-      <div class="qlabel">
-        <span class="qnum" aria-hidden="true">Q1</span>
-        <span class="qtext">Would you say that in general your health is&hellip;</span>
+  <!-- ============================ TRIAGE ============================ -->
+  <div class="pane" id="pane-triage" role="tabpanel" aria-labelledby="tab-triage">
+
+    <div class="console">
+      <div class="controls">
+        <section class="panel" aria-labelledby="ask-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="ask-title">Ask the attendee</h2>
+          </div>
+          <p class="panel-note">Two questions. Nothing to measure, nothing to plug in.</p>
+
+          <div class="field" style="margin-top:16px">
+            <span class="field-label" id="health-label">General health</span>
+            <span class="field-hint" id="health-question"></span>
+            <div class="options stack" id="health-options" role="radiogroup"
+                 aria-labelledby="health-label"></div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="age-label">Age band</span>
+            <span class="field-hint" id="age-question"></span>
+            <div class="options grid" id="age-options" role="radiogroup"
+                 aria-labelledby="age-label"></div>
+          </div>
+        </section>
       </div>
-      <fieldset>
-        <legend>General health</legend>
-        <div class="options" id="health-options"></div>
-      </fieldset>
-    </div>
 
-    <div class="qblock">
-      <div class="qlabel">
-        <span class="qnum" aria-hidden="true">Q2</span>
-        <span class="qtext">Which age band are you in?</span>
+      <div class="readout" id="triage-readout">
+        <svg class="gauge" id="gauge" viewBox="0 0 320 226" role="img"
+             aria-labelledby="gauge-title">
+          <title id="gauge-title">Estimated diabetes risk dial</title>
+        </svg>
+        <div class="verdict" id="verdict">
+          <p class="empty">Pick an answer to each question to see where this person
+            sits in the queue.</p>
+        </div>
+        <div id="corroborate"></div>
       </div>
-      <fieldset>
-        <legend>Age band</legend>
-        <div class="options ages" id="age-options"></div>
-      </fieldset>
-    </div>
-  </section>
-
-  <section class="panel" aria-labelledby="result-title">
-    <div class="panel-head">
-      <h2 class="panel-title" id="result-title">Screening priority</h2>
-      <p class="panel-note">Updates as you answer</p>
-    </div>
-    <div class="result" id="result" aria-live="polite">
-      <p class="result-empty">Answer both questions to see where this person falls in the queue.</p>
-    </div>
-  </section>
-
-  <section class="panel" aria-labelledby="plan-title">
-    <div class="panel-head">
-      <h2 class="panel-title" id="plan-title">Plan the event</h2>
-      <p class="panel-note">What the ordering is worth before anyone arrives</p>
     </div>
 
-    <div class="planner">
-      <div class="planner-inputs">
-        <label class="field">
-          <span>People expected</span>
+    <section class="panel" aria-labelledby="plan-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="plan-title">Plan the event</h2>
+      </div>
+      <p class="panel-note">
+        Yield curves measured on held-out people, split by crowd type. Not simulated.
+      </p>
+      <div class="planner-grid" style="margin-top:14px">
+        <div>
+          <label for="attendees">People expected</label>
           <input type="number" id="attendees" value="250" min="10" max="5000" step="10">
-        </label>
-        <label class="field">
-          <span>Test kits available</span>
+        </div>
+        <div>
+          <label for="kits">Test kits available</label>
           <input type="number" id="kits" value="50" min="1" max="5000" step="5">
-        </label>
-        <label class="field">
-          <span>Who is likely to come</span>
-          <select id="crowd">
-            <option value="general">A general community crowd</option>
-            <option value="older">Mostly aged 50 and over</option>
-            <option value="lowincome">A low-income neighbourhood</option>
-            <option value="uninsured">An uninsured or underserved crowd</option>
-          </select>
-        </label>
+        </div>
+        <div>
+          <label for="crowd">Kind of crowd</label>
+          <select id="crowd"></select>
+        </div>
       </div>
       <div class="planner-output" id="plan" aria-live="polite"></div>
-    </div>
-  </section>
+    </section>
 
-  <section class="panel" aria-labelledby="matrix-title">
-    <div class="panel-head">
-      <h2 class="panel-title" id="matrix-title">The whole instrument</h2>
-      <p class="panel-note">65 cells &mdash; print this page for the paper version</p>
+    <section class="panel" aria-labelledby="matrix-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="matrix-title">The whole instrument</h2>
+      </div>
+      <p class="panel-note">
+        All 65 answer combinations. This is the entire model &mdash; print it and the
+        tool works with the power out.
+      </p>
+      <div class="scroller" style="margin-top:14px">
+        <table id="matrix"></table>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+  </div>
+
+  <!-- ============================ INTAKE ============================ -->
+  <div class="pane" id="pane-intake" role="tabpanel" aria-labelledby="tab-intake" hidden>
+
+    <div class="console">
+      <div class="controls" id="intake-controls"></div>
+
+      <div class="readout" id="intake-readout">
+        <svg class="gauge" id="gauge2" viewBox="0 0 320 226" role="img"
+             aria-labelledby="gauge2-title">
+          <title id="gauge2-title">Estimated diabetes risk from full intake</title>
+        </svg>
+        <div class="verdict" id="verdict2"></div>
+
+        <div style="width:100%;margin-top:20px">
+          <div class="panel-head">
+            <h2 class="panel-title">What moved this number</h2>
+          </div>
+          <p class="panel-note" style="margin-bottom:12px">
+            How each answer given moves the estimate away from an average
+            respondent. Red pushed it up, green pulled it down.
+          </p>
+          <div class="contrib" id="contrib"></div>
+        </div>
+      </div>
     </div>
-    <div class="matrix-scroll">
-      <table id="matrix">
-        <caption>
-          Predicted probability of diabetes (%) for each combination. This grid is the
-          deployable artifact: printed on a card, it needs no device at all.
-        </caption>
-      </table>
+
+    <div class="caution">
+      <strong>These are associations, not causes.</strong>
+      <p>
+        The largest single coefficient belongs to &ldquo;cholesterol checked in the
+        last five years&rdquo;, which does not cause diabetes &mdash; it marks people
+        who are already inside the health system and getting tested. Read the
+        breakdown as <em>what makes this person resemble a diagnosed case</em>, never
+        as a list of things to go and change.
+      </p>
     </div>
-    <div class="legend" id="legend"></div>
-  </section>
+  </div>
+
+  <!-- ============================ UPLOAD ============================ -->
+  <div class="pane" id="pane-upload" role="tabpanel" aria-labelledby="tab-upload" hidden>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Score a whole queue at once</h2>
+      </div>
+      <p class="panel-note">
+        Drop in a CSV with one row per person. Column names are matched
+        automatically and you can correct the mapping below.
+      </p>
+
+      <div class="drop" id="drop" style="margin-top:16px">
+        <p class="drop-title">Drop a CSV here</p>
+        <p class="drop-sub">or choose a file &mdash; nothing is uploaded anywhere</p>
+        <button class="btn" id="pick">Choose a file</button>
+        <button class="btn ghost" id="demo">Use a sample queue</button>
+        <input type="file" id="file" accept=".csv,text/csv">
+      </div>
+
+      <div class="privacy">
+        <span aria-hidden="true">&#128274;</span>
+        <span>
+          The file is read in your browser and never leaves this device. There is no
+          server, no network request, and no analytics &mdash; the model is a few
+          dozen numbers embedded in this page. It works with the wifi off.
+        </span>
+      </div>
+
+      <div id="upload-error" class="warn-list" hidden></div>
+    </section>
+
+    <section class="panel" id="mapping-panel" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title">Column mapping</h2>
+      </div>
+      <p class="panel-note">
+        Anything left unmatched falls back to the population average, and every row
+        that used a fallback is flagged.
+      </p>
+      <div class="scroller" style="margin-top:14px">
+        <table id="mapping"></table>
+      </div>
+    </section>
+
+    <section class="panel" id="results-panel" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title">Ranked queue</h2>
+        <p class="panel-note" id="results-summary"></p>
+      </div>
+      <div id="tier-summary" class="planner-output" style="margin:12px 0"></div>
+      <div class="btn-row">
+        <button class="btn" id="copy">Copy ranked list</button>
+        <button class="btn ghost" id="download">Download CSV</button>
+      </div>
+      <div class="scroller" style="margin-top:16px">
+        <table id="results"></table>
+      </div>
+      <p class="panel-note" id="results-truncation" style="margin-top:10px"></p>
+    </section>
+  </div>
+
+  <!-- =========================== EVIDENCE =========================== -->
+  <div class="pane" id="pane-evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Checked against blood work</h2>
+      </div>
+      <p class="panel-note">
+        The card was built on a telephone survey where diabetes is self-reported. It
+        was then applied, unchanged, to NHANES &mdash; an in-person examination survey
+        that draws blood &mdash; so it could be scored against a laboratory HbA1c
+        rather than against whether someone had been told.
+      </p>
+      <div class="scroller" style="margin-top:16px">
+        <table id="validation"></table>
+      </div>
+    </section>
+
+    <section class="panel" id="undiagnosed-panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Where it falls short</h2>
+      </div>
+      <div id="undiagnosed"></div>
+    </section>
+  </div>
 
   <div class="caution">
     <strong>This is not a diagnosis.</strong>
@@ -572,25 +723,26 @@
     </div>
     <div class="note">
       <h3>What it does not see</h3>
-      <p>
-        The survey records diagnosed diabetes only. People who have it and have
-        never been told are counted as healthy here, and they skew toward those
-        with the least access to care &mdash; so this likely under-ranks the very
-        people a screening event exists to reach.
+      <p id="note-undiagnosed">
+        The training survey records diagnosed diabetes only.
       </p>
     </div>
   </section>
 
   <footer>
-    Built for the ReverieHacks 2026 Datathon track. Data:
+    Built for the ReverieHacks 2026 Datathon track. Trained on
     <a href="https://archive.ics.uci.edu/dataset/891/cdc+diabetes+health+indicators">CDC
-    Diabetes Health Indicators</a>, UCI Machine Learning Repository (CC BY 4.0),
-    derived from BRFSS 2015. Full method and limitations in the project report.
+    Diabetes Health Indicators</a> (UCI #891, CC BY 4.0, from BRFSS 2015);
+    validated on <a href="https://wwwn.cdc.gov/nchs/nhanes/">CDC NHANES</a>
+    2013&ndash;2014, 2015&ndash;2016 and 2017&ndash;2018. Full method and
+    limitations in the project report.
   </footer>
 </div>
 
 <script>
   const DATA = {"generated_by":"src/export_tool.py","model":"HistGradientBoostingClassifier on GenHlth + Age","trained_on":"202944 BRFSS 2015 respondents (80% training split)","observed_rates_from":"training split only, so the reality check shown beside each estimate is not partly in-sample","survivorship_floor":"The oldest age band inherits the score of the band below whenever the raw estimate is lower. Falling prevalence after 74 reflects survey survivorship, not falling risk.","n_cells_floored":4,"questions":["Would you say your health in general is excellent, very good, good, fair, or poor?","Which age band are you in?"],"population_prevalence":0.1393,"tier_cutoffs":[0.2,0.4,0.7],"genHlthLabels":{"1":"Excellent","2":"Very good","3":"Good","4":"Fair","5":"Poor"},"ageLabels":{"1":"18-24","2":"25-29","3":"30-34","4":"35-39","5":"40-44","6":"45-49","7":"50-54","8":"55-59","9":"60-64","10":"65-69","11":"70-74","12":"75-79","13":"80+"},"table":[{"genHlth":5,"genHlthLabel":"Poor","age":11,"ageLabel":"70-74","score":0.4522,"rawScore":0.4522,"floored":false,"observedRate":0.4472,"respondents":975,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":10,"ageLabel":"65-69","score":0.4507,"rawScore":0.4507,"floored":false,"observedRate":0.4596,"respondents":1301,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":12,"ageLabel":"75-79","score":0.4136,"rawScore":0.4136,"floored":false,"observedRate":0.4084,"respondents":759,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":13,"ageLabel":"80+","score":0.4136,"rawScore":0.339,"floored":true,"observedRate":0.333,"respondents":1021,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":9,"ageLabel":"60-64","score":0.3968,"rawScore":0.3968,"floored":false,"observedRate":0.3926,"respondents":1508,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":11,"ageLabel":"70-74","score":0.3898,"rawScore":0.3898,"floored":false,"observedRate":0.3923,"respondents":2730,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":10,"ageLabel":"65-69","score":0.3882,"rawScore":0.3882,"floored":false,"observedRate":0.3882,"respondents":3583,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":8,"ageLabel":"55-59","score":0.3874,"rawScore":0.3874,"floored":false,"observedRate":0.3819,"respondents":1461,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":7,"ageLabel":"50-54","score":0.3661,"rawScore":0.3661,"floored":false,"observedRate":0.3597,"respondents":1162,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":9,"ageLabel":"60-64","score":0.362,"rawScore":0.362,"floored":false,"observedRate":0.3608,"respondents":3645,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":6,"ageLabel":"45-49","score":0.3448,"rawScore":0.3448,"floored":false,"observedRate":0.3497,"respondents":612,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":13,"ageLabel":"80+","score":0.344,"rawScore":0.2666,"floored":true,"observedRate":0.2671,"respondents":2535,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":12,"ageLabel":"75-79","score":0.344,"rawScore":0.344,"floored":false,"observedRate":0.3464,"respondents":1963,"tier":"Priority 1"},{"genHlth":5,"genHlthLabel":"Poor","age":5,"ageLabel":"40-44","score":0.3242,"rawScore":0.3242,"floored":false,"observedRate":0.3247,"respondents":348,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":8,"ageLabel":"55-59","score":0.3177,"rawScore":0.3177,"floored":false,"observedRate":0.3173,"respondents":3259,"tier":"Priority 1"},{"genHlth":4,"genHlthLabel":"Fair","age":7,"ageLabel":"50-54","score":0.2897,"rawScore":0.2897,"floored":false,"observedRate":0.2895,"respondents":2501,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":11,"ageLabel":"70-74","score":0.2723,"rawScore":0.2723,"floored":false,"observedRate":0.2712,"respondents":5978,"tier":"Priority 1"},{"genHlth":3,"genHlthLabel":"Good","age":10,"ageLabel":"65-69","score":0.2616,"rawScore":0.2616,"floored":false,"observedRate":0.264,"respondents":7800,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":6,"ageLabel":"45-49","score":0.258,"rawScore":0.258,"floored":false,"observedRate":0.2522,"respondents":1697,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":12,"ageLabel":"75-79","score":0.2419,"rawScore":0.2419,"floored":false,"observedRate":0.2403,"respondents":4453,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":13,"ageLabel":"80+","score":0.2419,"rawScore":0.1937,"floored":true,"observedRate":0.1946,"respondents":4783,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":9,"ageLabel":"60-64","score":0.2212,"rawScore":0.2212,"floored":false,"observedRate":0.2237,"respondents":7847,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":3,"ageLabel":"30-34","score":0.2004,"rawScore":0.2004,"floored":false,"observedRate":0.1818,"respondents":143,"tier":"Priority 2"},{"genHlth":5,"genHlthLabel":"Poor","age":4,"ageLabel":"35-39","score":0.1983,"rawScore":0.1983,"floored":false,"observedRate":0.2017,"respondents":233,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":5,"ageLabel":"40-44","score":0.1934,"rawScore":0.1934,"floored":false,"observedRate":0.2003,"respondents":1203,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":8,"ageLabel":"55-59","score":0.169,"rawScore":0.169,"floored":false,"observedRate":0.1717,"respondents":7187,"tier":"Priority 2"},{"genHlth":4,"genHlthLabel":"Fair","age":4,"ageLabel":"35-39","score":0.16,"rawScore":0.16,"floored":false,"observedRate":0.1587,"respondents":895,"tier":"Priority 2"},{"genHlth":3,"genHlthLabel":"Good","age":7,"ageLabel":"50-54","score":0.1463,"rawScore":0.1463,"floored":false,"observedRate":0.1493,"respondents":5955,"tier":"Priority 2"},{"genHlth":2,"genHlthLabel":"Very good","age":13,"ageLabel":"80+","score":0.1352,"rawScore":0.1209,"floored":true,"observedRate":0.1206,"respondents":4103,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":12,"ageLabel":"75-79","score":0.1352,"rawScore":0.1352,"floored":false,"observedRate":0.1349,"respondents":3952,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":11,"ageLabel":"70-74","score":0.1349,"rawScore":0.1349,"floored":false,"observedRate":0.1363,"respondents":6258,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":3,"ageLabel":"30-34","score":0.1243,"rawScore":0.1243,"floored":false,"observedRate":0.1254,"respondents":646,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":6,"ageLabel":"45-49","score":0.1199,"rawScore":0.1199,"floored":false,"observedRate":0.1176,"respondents":4573,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":1,"ageLabel":"18-24","score":0.1135,"rawScore":0.1135,"floored":false,"observedRate":0.122,"respondents":41,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":10,"ageLabel":"65-69","score":0.1115,"rawScore":0.1115,"floored":false,"observedRate":0.1129,"respondents":8885,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":5,"ageLabel":"40-44","score":0.0986,"rawScore":0.0986,"floored":false,"observedRate":0.0983,"respondents":3674,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":2,"ageLabel":"25-29","score":0.094,"rawScore":0.094,"floored":false,"observedRate":0.097,"respondents":402,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":9,"ageLabel":"60-64","score":0.084,"rawScore":0.084,"floored":false,"observedRate":0.0837,"respondents":9114,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":13,"ageLabel":"80+","score":0.0819,"rawScore":0.0819,"floored":false,"observedRate":0.0811,"respondents":1516,"tier":"Priority 3"},{"genHlth":5,"genHlthLabel":"Poor","age":2,"ageLabel":"25-29","score":0.0795,"rawScore":0.0795,"floored":false,"observedRate":0.0714,"respondents":56,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":12,"ageLabel":"75-79","score":0.0657,"rawScore":0.0657,"floored":false,"observedRate":0.0651,"respondents":1598,"tier":"Priority 3"},{"genHlth":4,"genHlthLabel":"Fair","age":1,"ageLabel":"18-24","score":0.0655,"rawScore":0.0655,"floored":false,"observedRate":0.059,"respondents":288,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":8,"ageLabel":"55-59","score":0.0633,"rawScore":0.0633,"floored":false,"observedRate":0.0636,"respondents":8596,"tier":"Priority 3"},{"genHlth":3,"genHlthLabel":"Good","age":4,"ageLabel":"35-39","score":0.0589,"rawScore":0.0589,"floored":false,"observedRate":0.0582,"respondents":3127,"tier":"Priority 3"},{"genHlth":1,"genHlthLabel":"Excellent","age":11,"ageLabel":"70-74","score":0.0568,"rawScore":0.0568,"floored":false,"observedRate":0.0555,"respondents":2848,"tier":"Priority 3"},{"genHlth":2,"genHlthLabel":"Very good","age":7,"ageLabel":"50-54","score":0.0537,"rawScore":0.0537,"floored":false,"observedRate":0.0526,"respondents":7489,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":10,"ageLabel":"65-69","score":0.0451,"rawScore":0.0451,"floored":false,"observedRate":0.0457,"respondents":4110,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":6,"ageLabel":"45-49","score":0.0349,"rawScore":0.0349,"floored":false,"observedRate":0.0343,"respondents":5750,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":3,"ageLabel":"30-34","score":0.0327,"rawScore":0.0327,"floored":false,"observedRate":0.0357,"respondents":2408,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":2,"ageLabel":"25-29","score":0.0281,"rawScore":0.0281,"floored":false,"observedRate":0.0288,"respondents":1597,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":9,"ageLabel":"60-64","score":0.0261,"rawScore":0.0261,"floored":false,"observedRate":0.0262,"respondents":4423,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":5,"ageLabel":"40-44","score":0.0249,"rawScore":0.0249,"floored":false,"observedRate":0.0241,"respondents":4860,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":4,"ageLabel":"35-39","score":0.0189,"rawScore":0.0189,"floored":false,"observedRate":0.0183,"respondents":4323,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":8,"ageLabel":"55-59","score":0.0177,"rawScore":0.0177,"floored":false,"observedRate":0.0182,"respondents":4274,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":3,"ageLabel":"30-34","score":0.0167,"rawScore":0.0167,"floored":false,"observedRate":0.0157,"respondents":3509,"tier":"Priority 4"},{"genHlth":3,"genHlthLabel":"Good","age":1,"ageLabel":"18-24","score":0.0149,"rawScore":0.0149,"floored":false,"observedRate":0.015,"respondents":1200,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":7,"ageLabel":"50-54","score":0.0143,"rawScore":0.0143,"floored":false,"observedRate":0.0145,"respondents":4001,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":6,"ageLabel":"45-49","score":0.0117,"rawScore":0.0117,"floored":false,"observedRate":0.0103,"respondents":3300,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":1,"ageLabel":"18-24","score":0.0104,"rawScore":0.0104,"floored":false,"observedRate":0.0104,"respondents":1825,"tier":"Priority 4"},{"genHlth":2,"genHlthLabel":"Very good","age":2,"ageLabel":"25-29","score":0.0082,"rawScore":0.0082,"floored":false,"observedRate":0.0077,"respondents":2469,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":4,"ageLabel":"35-39","score":0.0081,"rawScore":0.0081,"floored":false,"observedRate":0.0085,"respondents":2470,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":5,"ageLabel":"40-44","score":0.0063,"rawScore":0.0063,"floored":false,"observedRate":0.0063,"respondents":2859,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":1,"ageLabel":"18-24","score":0.0049,"rawScore":0.0049,"floored":false,"observedRate":0.0044,"respondents":1139,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":3,"ageLabel":"30-34","score":0.0032,"rawScore":0.0032,"floored":false,"observedRate":0.0028,"respondents":2175,"tier":"Priority 4"},{"genHlth":1,"genHlthLabel":"Excellent","age":2,"ageLabel":"25-29","score":0.0023,"rawScore":0.0023,"floored":false,"observedRate":0.0019,"respondents":1549,"tier":"Priority 4"}],"yield_curves":{"general":{"label":"A general community crowd","n":50736,"prevalence":0.1393,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0577,0.1129,0.1686,0.222,0.2747,0.3189,0.3589,0.3964,0.4334,0.4706,0.5083,0.5432,0.578,0.6114,0.64,0.6681,0.6909,0.7157,0.7359,0.7537,0.7738,0.7922,0.8102,0.8261,0.8435,0.8594,0.8727,0.8833,0.8932,0.908,0.9167,0.9239,0.9346,0.9438,0.9511,0.9595,0.9649,0.9703,0.9747,0.9785,0.9816,0.9853,0.9894,0.9908,0.9935,0.9949,0.9972,0.9982,0.9996,1.0]},"older":{"label":"Mostly aged 50 and over","n":35887,"prevalence":0.175,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0467,0.0916,0.1355,0.1803,0.2226,0.2641,0.3071,0.3421,0.3762,0.4045,0.434,0.4673,0.4964,0.5243,0.5544,0.5811,0.6093,0.6361,0.6635,0.6872,0.7078,0.7267,0.7471,0.7617,0.7791,0.7936,0.8092,0.8245,0.8395,0.8524,0.8664,0.8788,0.895,0.9059,0.9143,0.9232,0.9331,0.9422,0.9489,0.9559,0.9611,0.9675,0.9748,0.9825,0.9877,0.9916,0.9949,0.9968,0.9981,1.0]},"lowincome":{"label":"A low-income neighbourhood","n":11418,"prevalence":0.2268,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0351,0.0734,0.1116,0.1448,0.1764,0.2154,0.2479,0.2803,0.3151,0.3506,0.388,0.4139,0.4375,0.4656,0.4958,0.5236,0.5521,0.5772,0.5996,0.6266,0.651,0.6761,0.7019,0.7309,0.7506,0.7672,0.7884,0.8093,0.8255,0.8417,0.856,0.8718,0.8834,0.8954,0.9104,0.9232,0.9332,0.9413,0.9463,0.956,0.9664,0.9749,0.9815,0.9873,0.9888,0.9938,0.9942,0.9965,1.0,1.0]},"uninsured":{"label":"An uninsured or underserved crowd","n":5791,"prevalence":0.1532,"capacities":[0.02,0.04,0.06,0.08,0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36,0.38,0.4,0.42,0.44,0.46,0.48,0.5,0.52,0.54,0.56,0.58,0.6,0.62,0.64,0.66,0.68,0.7,0.72,0.74,0.76,0.78,0.8,0.82,0.84,0.86,0.88,0.9,0.92,0.94,0.96,0.98,1.0],"share_found":[0.0552,0.1082,0.1623,0.1973,0.2379,0.283,0.3303,0.3664,0.4081,0.4431,0.4758,0.5152,0.5513,0.584,0.6077,0.6471,0.6742,0.7024,0.7306,0.7441,0.7689,0.7892,0.8072,0.8253,0.8501,0.8647,0.8828,0.8895,0.903,0.9132,0.9222,0.9301,0.9324,0.947,0.9628,0.9684,0.9741,0.9763,0.9808,0.9853,0.9899,0.991,0.991,0.9921,0.9932,0.9955,0.9966,0.9966,1.0,1.0]}},"yield_curves_note":"Measured with this same two-question model on held-out test rows, split into crowd profiles. Not simulated."};
+  const MODEL = {"generated_by":"src/export_model.py","model":"LogisticRegression, unweighted, on the plus_clinical tier","why_not_the_best_model":"Gradient boosting scores 0.8303 cross-validated against this model's 0.8233. Logistic regression is exported anyway because it reproduces exactly in the browser and decomposes into per-answer contributions, so the page can explain a score instead of only asserting one.","trained_on":"202,944 BRFSS 2015 respondents (80% training split)","test_roc_auc":0.8192,"test_brier":0.0999,"population_prevalence":0.1393,"baseline_risk":0.0818,"baseline_note":"Risk for someone at the population average on every question. It is below the population prevalence because the model is non-linear and the risk distribution has a long upper tail, not because the defaults are biased downward.","max_round_trip_error":7.216449660063518e-16,"scoring":"logit = intercept + sum over fields of coefficient * (value - mean) / scale;  risk = 1 / (1 + exp(-logit)). Each term is that field's contribution, which is what the page shows as the breakdown.","not_a_diagnosis":"A probability estimated from survey answers, not a blood test. It is a reason to get tested, never a substitute for testing.","intercept":-4.232532389677054,"fields":[{"name":"Age","coefficient":0.3827197941165035,"mean":8.03282678965626,"scale":3.0513799829221417,"populationMean":8.03282678965626,"question":"Which age band are you in?","options":[{"value":1,"label":"18-24"},{"value":2,"label":"25-29"},{"value":3,"label":"30-34"},{"value":4,"label":"35-39"},{"value":5,"label":"40-44"},{"value":6,"label":"45-49"},{"value":7,"label":"50-54"},{"value":8,"label":"55-59"},{"value":9,"label":"60-64"},{"value":10,"label":"65-69"},{"value":11,"label":"70-74"},{"value":12,"label":"75-79"},{"value":13,"label":"80+"}],"kind":"band","label":"Age","aliases":["age","age_band","ageband","age_years","years"],"years":true},{"name":"Education","coefficient":-0.030269316661308946,"mean":5.049925102491327,"scale":0.9863817644527818,"populationMean":5.049925102491327,"question":"What is the highest grade or year of school you completed?","options":[{"value":1,"label":"No school"},{"value":2,"label":"Elementary"},{"value":3,"label":"Some high school"},{"value":4,"label":"High school graduate"},{"value":5,"label":"Some college"},{"value":6,"label":"College graduate"}],"kind":"band","label":"Education","aliases":["education","edu","education_level"]},{"name":"Income","coefficient":-0.10651470901467797,"mean":6.050831756543677,"scale":2.0726558842356524,"populationMean":6.050831756543677,"question":"Which income band is your household in?","options":[{"value":1,"label":"<$10k"},{"value":2,"label":"$10-15k"},{"value":3,"label":"$15-20k"},{"value":4,"label":"$20-25k"},{"value":5,"label":"$25-35k"},{"value":6,"label":"$35-50k"},{"value":7,"label":"$50-75k"},{"value":8,"label":"$75k+"}],"kind":"band","label":"Household income","aliases":["income","income_band","household_income"]},{"name":"GenHlth","coefficient":0.570937666156679,"mean":2.5118357773573003,"scale":1.0683754305956443,"populationMean":2.5118357773573003,"question":"Would you say your health in general is excellent, very good, good, fair, or poor?","options":[{"value":1,"label":"Excellent"},{"value":2,"label":"Very good"},{"value":3,"label":"Good"},{"value":4,"label":"Fair"},{"value":5,"label":"Poor"}],"kind":"band","label":"General health","aliases":["genhlth","general_health","health","gen_hlth"]},{"name":"MentHlth","coefficient":-0.026786290292839837,"mean":3.189796199936928,"scale":7.417595440588827,"populationMean":3.189796199936928,"question":"In the past 30 days, how many days was your mental health not good?","options":null,"kind":"number","label":"Poor mental-health days (last 30)","min":0,"max":30,"step":1,"unit":"days","aliases":["menthlth","mental_health_days","ment_hlth"]},{"name":"PhysHlth","coefficient":-0.06213353416159603,"mean":4.250817959634185,"scale":8.725624601014863,"populationMean":4.250817959634185,"question":"In the past 30 days, how many days was your physical health not good?","options":null,"kind":"number","label":"Poor physical-health days (last 30)","min":0,"max":30,"step":1,"unit":"days","aliases":["physhlth","physical_health_days","phys_hlth"]},{"name":"BMI","coefficient":0.4088337021691698,"mean":28.377961408073162,"scale":6.598276964478023,"populationMean":28.377961408073162,"question":null,"options":null,"kind":"number","label":"BMI","min":12,"max":70,"step":0.1,"unit":"kg/m\u00b2","aliases":["bmi","body_mass_index"]},{"name":"Sex","coefficient":0.254515931682221,"mean":0.0,"scale":1.0,"populationMean":0.441013284452854,"question":"What is your sex?","options":null,"kind":"binary","label":"Male","yes":"Male","no":"Female","aliases":["sex","gender","male"]},{"name":"DiffWalk","coefficient":0.12490475183254188,"mean":0.0,"scale":1.0,"populationMean":0.16815968937243772,"question":"Do you have serious difficulty walking or climbing stairs?","options":null,"kind":"binary","label":"Serious difficulty walking or climbing stairs","aliases":["diffwalk","diff_walk","difficulty_walking"]},{"name":"Stroke","coefficient":0.13735193473994847,"mean":0.0,"scale":1.0,"populationMean":0.040405234941658784,"question":"Have you ever been told you had a stroke?","options":null,"kind":"binary","label":"Ever told you had a stroke","aliases":["stroke"]},{"name":"HeartDiseaseorAttack","coefficient":0.22282394093388935,"mean":0.0,"scale":1.0,"populationMean":0.09424767423525701,"question":"Have you ever been told you had coronary heart disease or a heart attack?","options":null,"kind":"binary","label":"Coronary heart disease or heart attack","aliases":["heartdiseaseorattack","heart_disease","chd","heart"]},{"name":"Smoker","coefficient":-0.008775114189826573,"mean":0.0,"scale":1.0,"populationMean":0.4428610848312835,"question":"Have you smoked at least 100 cigarettes in your life?","options":null,"kind":"binary","label":"Smoked 100+ cigarettes in your life","aliases":["smoker","smoking","smoke"]},{"name":"PhysActivity","coefficient":-0.051690815041662876,"mean":0.0,"scale":1.0,"populationMean":0.7569920766319773,"question":"Have you done physical activity in the past 30 days outside of work?","options":null,"kind":"binary","label":"Physical activity in the last 30 days","aliases":["physactivity","phys_activity","exercise","active"]},{"name":"Fruits","coefficient":-0.06622689415081741,"mean":0.0,"scale":1.0,"populationMean":0.6344262456638284,"question":"Do you eat fruit one or more times per day?","options":null,"kind":"binary","label":"Eats fruit daily","aliases":["fruits","fruit"]},{"name":"Veggies","coefficient":-0.02355276261579524,"mean":0.0,"scale":1.0,"populationMean":0.811425812046673,"question":"Do you eat vegetables one or more times per day?","options":null,"kind":"binary","label":"Eats vegetables daily","aliases":["veggies","vegetables","veg"]},{"name":"HvyAlcoholConsump","coefficient":-0.7623765343725836,"mean":0.0,"scale":1.0,"populationMean":0.055729659413434246,"question":"Are you a heavy drinker (>14 drinks/week for men, >7 for women)?","options":null,"kind":"binary","label":"Heavy drinker","aliases":["hvyalcoholconsump","heavy_alcohol","alcohol"]},{"name":"AnyHealthcare","coefficient":0.09290302995840931,"mean":0.0,"scale":1.0,"populationMean":0.9511490854619994,"question":"Do you have any kind of health care coverage?","options":null,"kind":"binary","label":"Has health-care coverage","aliases":["anyhealthcare","any_healthcare","insurance","insured"]},{"name":"NoDocbcCost","coefficient":0.026089440566824006,"mean":0.0,"scale":1.0,"populationMean":0.0846243298643961,"question":"In the past 12 months, was there a time you needed a doctor but could not afford one?","options":null,"kind":"binary","label":"Skipped a doctor visit over cost","aliases":["nodocbccost","no_doc_bc_cost","cost_barrier"]},{"name":"HighBP","coefficient":0.7538279512289576,"mean":0.0,"scale":1.0,"populationMean":0.4289951907915484,"question":null,"options":null,"kind":"binary","label":"Told you have high blood pressure","aliases":["highbp","high_bp","hypertension","high_blood_pressure"]},{"name":"HighChol","coefficient":0.5806960491946228,"mean":0.0,"scale":1.0,"populationMean":0.42430424156417534,"question":null,"options":null,"kind":"binary","label":"Told you have high cholesterol","aliases":["highchol","high_chol","high_cholesterol","cholesterol"]},{"name":"CholCheck","coefficient":1.185319845989134,"mean":0.0,"scale":1.0,"populationMean":0.9624182040365815,"question":null,"options":null,"kind":"binary","label":"Cholesterol checked in last 5 years","aliases":["cholcheck","chol_check"]}]};
+  const VALIDATION = {"method":"The 65-cell card exported by src/export_tool.py is applied by lookup to NHANES examined adults. Nothing is refitted. NHANES is an in-person examination survey with a laboratory HbA1c, so the card can be scored against measured diabetes rather than against self-reported diagnosis.","source":"CDC NHANES, cycles 2013-2014, 2015-2016, 2017-2018","source_url":"https://wwwn.cdc.gov/nchs/nhanes/","lab_threshold":"HbA1c >= 6.5% (ADA diagnostic)","n_pooled":16373,"capacity":0.2,"pooled":{"self_reported":{"outcome":"self-reported diagnosis","n":16373,"cases":2274,"prevalence":0.1389,"roc_auc":0.8023,"ci_low":0.7938,"ci_high":0.8113,"yield_at_20pct":0.511,"lift_vs_random":2.55},"lab":{"outcome":"lab HbA1c >= 6.5%","n":16373,"cases":2042,"prevalence":0.1247,"roc_auc":0.7783,"ci_low":0.7689,"ci_high":0.7871,"yield_at_20pct":0.4819,"lift_vs_random":2.41}},"per_cycle":[{"cycle":"2013-2014","self_reported":{"outcome":"self-reported diagnosis","n":5686,"cases":683,"prevalence":0.1201,"roc_auc":0.8017,"ci_low":0.7871,"ci_high":0.8156,"yield_at_20pct":0.5139,"lift_vs_random":2.57},"lab":{"outcome":"lab HbA1c >= 6.5%","n":5686,"cases":600,"prevalence":0.1055,"roc_auc":0.7729,"ci_low":0.7568,"ci_high":0.7896,"yield_at_20pct":0.4817,"lift_vs_random":2.41}},{"cycle":"2015-2016","self_reported":{"outcome":"self-reported diagnosis","n":5432,"cases":785,"prevalence":0.1445,"roc_auc":0.8021,"ci_low":0.7865,"ci_high":0.8161,"yield_at_20pct":0.5108,"lift_vs_random":2.55},"lab":{"outcome":"lab HbA1c >= 6.5%","n":5432,"cases":696,"prevalence":0.1281,"roc_auc":0.789,"ci_low":0.7728,"ci_high":0.8049,"yield_at_20pct":0.5029,"lift_vs_random":2.51}},{"cycle":"2017-2018","self_reported":{"outcome":"self-reported diagnosis","n":5255,"cases":806,"prevalence":0.1534,"roc_auc":0.8009,"ci_low":0.7867,"ci_high":0.8143,"yield_at_20pct":0.4801,"lift_vs_random":2.4},"lab":{"outcome":"lab HbA1c >= 6.5%","n":5255,"cases":746,"prevalence":0.142,"roc_auc":0.7696,"ci_low":0.7536,"ci_high":0.7846,"yield_at_20pct":0.4504,"lift_vs_random":2.25}}],"undiagnosed_test":{"question":"Among people whose blood says diabetes, is the card worse at surfacing those who were never diagnosed?","n_lab_positive":2042,"n_diagnosed":1549,"n_undiagnosed":493,"mean_score_diagnosed":0.259,"mean_score_undiagnosed":0.1954,"caught_at_20pct_diagnosed":0.5429,"caught_at_20pct_undiagnosed":0.3185,"recall_gap":0.2245,"auc_separating_diagnosed_from_not":0.6551,"reading":"An AUC near 0.50 means the card cannot tell the two groups apart, so it is not selectively blind to the undiagnosed. Above 0.60 would confirm the limitation the report declares."}};
 
   const TIER_COPY = {
     "Priority 1": {
@@ -612,253 +764,1142 @@
   };
 
   const TIER_ORDER = ["Priority 1", "Priority 2", "Priority 3", "Priority 4"];
-  const TIER_VAR = { "Priority 1": "--p1", "Priority 2": "--p2", "Priority 3": "--p3", "Priority 4": "--p4" };
+  const TIER_VAR = {
+    "Priority 1": "--p1", "Priority 2": "--p2",
+    "Priority 3": "--p3", "Priority 4": "--p4"
+  };
 
   const lookup = new Map(DATA.table.map(r => [r.genHlth + ":" + r.age, r]));
   const healthKeys = Object.keys(DATA.genHlthLabels).map(Number).sort((a, b) => a - b);
   const ageKeys = Object.keys(DATA.ageLabels).map(Number).sort((a, b) => a - b);
 
+  const pct = v => (v * 100).toFixed(1) + "%";
+  const pct0 = v => Math.round(v * 100) + "%";
+  const el = id => document.getElementById(id);
+
+  /* =====================================================================
+     The dial.
+
+     A 240-degree arc, drawn from -210deg to +30deg so the opening sits at
+     the bottom. The scale is capped rather than running to 100%: the
+     two-question model's highest cell is about 34%, so a 0-100 dial would
+     leave the needle bunched in the first third and every real difference
+     invisible. GAUGE_MAX is set from the data, not guessed.
+     ===================================================================== */
+
+  const GAUGE_START = -210;
+  const GAUGE_SWEEP = 240;
+  const GAUGE_MAX = Math.max(0.40, ...DATA.table.map(r => r.score));
+  const CX = 160, CY = 140, R = 104, STROKE = 18;
+
+  const polar = (angleDeg, radius) => {
+    const rad = (angleDeg * Math.PI) / 180;
+    return [CX + radius * Math.cos(rad), CY + radius * Math.sin(rad)];
+  };
+
+  function arcPath(fromDeg, toDeg, radius) {
+    const [x1, y1] = polar(fromDeg, radius);
+    const [x2, y2] = polar(toDeg, radius);
+    const large = Math.abs(toDeg - fromDeg) > 180 ? 1 : 0;
+    return `M ${x1} ${y1} A ${radius} ${radius} 0 ${large} 1 ${x2} ${y2}`;
+  }
+
+  const svgNode = (name, attrs) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+
+  /* Tier boundaries as fractions of the dial, derived from the shipped
+     table so the coloured bands agree with the badge the tool prints. */
+  function tierBands() {
+    const bands = [];
+    for (const tier of TIER_ORDER) {
+      const scores = DATA.table.filter(r => r.tier === tier).map(r => r.score);
+      if (!scores.length) continue;
+      bands.push({ tier, lo: Math.min(...scores), hi: Math.max(...scores) });
+    }
+    return bands;
+  }
+
+  function buildGauge(svg) {
+    svg.textContent = "";
+    const title = svgNode("title", {});
+    title.textContent = "Estimated diabetes risk dial";
+    svg.appendChild(title);
+
+    svg.appendChild(svgNode("path", {
+      d: arcPath(GAUGE_START, GAUGE_START + GAUGE_SWEEP, R),
+      fill: "none", "stroke-width": STROKE, "stroke-linecap": "round",
+      class: "gauge-track"
+    }));
+
+    // The priority bands sit as a thin rail outside the main arc, so they
+    // colour-code the scale without competing with the reading itself.
+    for (const band of tierBands()) {
+      const from = GAUGE_START + (band.lo / GAUGE_MAX) * GAUGE_SWEEP;
+      const to = GAUGE_START + (Math.min(band.hi, GAUGE_MAX) / GAUGE_MAX) * GAUGE_SWEEP;
+      if (to - from < 0.4) continue;
+      svg.appendChild(svgNode("path", {
+        d: arcPath(from, to, R + 15), fill: "none", "stroke-width": 5,
+        stroke: `var(${TIER_VAR[band.tier]})`, class: "gauge-band",
+        "stroke-linecap": "round", opacity: .75
+      }));
+    }
+
+    const circumference = 2 * Math.PI * R * (GAUGE_SWEEP / 360);
+    const progress = svgNode("path", {
+      d: arcPath(GAUGE_START, GAUGE_START + GAUGE_SWEEP, R),
+      fill: "none", "stroke-width": STROKE, "stroke-linecap": "round",
+      stroke: "var(--accent)", class: "gauge-progress",
+      "stroke-dasharray": `${circumference} ${circumference}`,
+      "stroke-dashoffset": circumference
+    });
+    svg.appendChild(progress);
+
+    // A marker riding the arc, rather than a needle through the middle: at
+    // this size a needle crosses the number it is meant to be reporting.
+    const marker = svgNode("g", { class: "gauge-needle" });
+    const [mx, my] = polar(GAUGE_START, R);
+    marker.appendChild(svgNode("circle", {
+      cx: mx, cy: my, r: 9, fill: "var(--panel)",
+      stroke: "var(--accent)", "stroke-width": 4
+    }));
+    svg.appendChild(marker);
+
+    // Scale ends, placed below the arc's own endpoints so nothing overlaps
+    // the stroke.
+    for (const [fraction, anchor] of [[0, "start"], [1, "end"]]) {
+      const [tx] = polar(GAUGE_START + fraction * GAUGE_SWEEP, R);
+      const tick = svgNode("text", {
+        x: tx, y: CY + 72, class: "gauge-tick", "text-anchor": anchor
+      });
+      tick.textContent = pct0(fraction * GAUGE_MAX);
+      svg.appendChild(tick);
+    }
+
+    const value = svgNode("text", {
+      x: CX, y: CY + 12, class: "gauge-value", "text-anchor": "middle"
+    });
+    value.textContent = "--";
+    svg.appendChild(value);
+
+    const caption = svgNode("text", {
+      x: CX, y: CY + 36, class: "gauge-caption", "text-anchor": "middle"
+    });
+    caption.textContent = "ESTIMATED RISK";
+    svg.appendChild(caption);
+
+    return { progress, marker, value, circumference };
+  }
+
+  function setGauge(parts, score) {
+    const blank = score === null || score === undefined || Number.isNaN(score);
+    const fraction = blank ? 0 : Math.max(0, Math.min(1, score / GAUGE_MAX));
+
+    parts.value.textContent = blank ? "--" : pct(score);
+    parts.progress.setAttribute(
+      "stroke-dashoffset", parts.circumference * (1 - fraction)
+    );
+    // The marker is drawn at the arc's start, so it only needs rotating by
+    // however far along the arc the reading sits.
+    parts.marker.setAttribute(
+      "transform", `rotate(${fraction * GAUGE_SWEEP} ${CX} ${CY})`
+    );
+    parts.marker.setAttribute("opacity", blank ? "0" : "1");
+  }
+
+  /* ===================== Tabs ===================== */
+
+  const TABS = ["triage", "intake", "upload", "evidence"];
+
+  function showTab(name) {
+    for (const other of TABS) {
+      const isActive = other === name;
+      el("tab-" + other).setAttribute("aria-selected", String(isActive));
+      el("pane-" + other).hidden = !isActive;
+    }
+  }
+
+  for (const name of TABS) {
+    el("tab-" + name).addEventListener("click", () => showTab(name));
+  }
+
+  el("validation-n").textContent = VALIDATION.n_pooled.toLocaleString();
+
+  /* ===================== Triage tab ===================== */
+
   let chosenHealth = null;
   let chosenAge = null;
-
-  const pct = v => (v * 100).toFixed(1) + "%";
+  let triageGauge = null;
 
   function buildOptions(container, keys, labels, name, onPick) {
-    container.innerHTML = "";
-    keys.forEach(key => {
-      const id = name + "-" + key;
-      const wrap = document.createElement("label");
-      wrap.className = "opt";
-      wrap.setAttribute("for", id);
+    container.textContent = "";
+    for (const key of keys) {
+      const label = document.createElement("label");
+      label.className = "opt";
 
       const input = document.createElement("input");
       input.type = "radio";
       input.name = name;
-      input.id = id;
-      input.value = key;
+      input.value = String(key);
       input.addEventListener("change", () => onPick(key));
 
       const span = document.createElement("span");
       span.textContent = labels[key];
 
-      wrap.append(input, span);
-      container.append(wrap);
-    });
+      label.append(input, span);
+      container.appendChild(label);
+    }
+  }
+
+  function currentCell() {
+    if (chosenHealth === null || chosenAge === null) return null;
+    return lookup.get(chosenHealth + ":" + chosenAge) || null;
+  }
+
+  function renderTriage() {
+    const cell = currentCell();
+    const verdict = el("verdict");
+    const corroborate = el("corroborate");
+
+    if (!cell) {
+      setGauge(triageGauge, null);
+      verdict.innerHTML =
+        '<p class="empty">Pick an answer to each question to see where this ' +
+        'person sits in the queue.</p>';
+      corroborate.textContent = "";
+      highlightMatrix();
+      return;
+    }
+
+    setGauge(triageGauge, cell.score);
+
+    const copy = TIER_COPY[cell.tier];
+    verdict.innerHTML =
+      `<div class="badge" data-tier="${cell.tier}">${cell.tier}</div>` +
+      `<p class="verdict-lead">${copy.lead}</p>` +
+      `<p class="verdict-detail">${copy.detail}</p>`;
+
+    const lift = cell.score / DATA.population_prevalence;
+    corroborate.innerHTML =
+      '<div class="corroborate">' +
+        '<div class="stat">' +
+          `<span class="stat-value">${pct(cell.observedRate)}</span>` +
+          '<span class="stat-label">Observed in this group</span>' +
+        '</div>' +
+        '<div class="stat">' +
+          `<span class="stat-value">${lift.toFixed(1)}&times;</span>` +
+          '<span class="stat-label">Population average</span>' +
+        '</div>' +
+      '</div>' +
+      (cell.floored
+        ? '<div class="floor-note"><strong>Survivorship floor applied.</strong> ' +
+          'Measured rates fall after age 74 because people with long-standing ' +
+          'diabetes are less likely to reach 80 and answer a survey. This cell ' +
+          'inherits the score of the band below rather than sending the oldest ' +
+          'attendees to the back of the queue on the strength of that artefact.' +
+          '</div>'
+        : "");
+
+    highlightMatrix();
   }
 
   function buildMatrix() {
-    const table = document.getElementById("matrix");
-    const caption = table.querySelector("caption");
-    table.innerHTML = "";
-    table.append(caption);
+    const table = el("matrix");
+    table.textContent = "";
 
-    const thead = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    headRow.append(document.createElement("th"));
-    ageKeys.forEach(a => {
-      const th = document.createElement("th");
-      th.scope = "col";
-      th.textContent = DATA.ageLabels[a];
-      headRow.append(th);
-    });
-    thead.append(headRow);
+    const head = document.createElement("tr");
+    head.appendChild(Object.assign(document.createElement("th"), { textContent: "Health" }));
+    for (const age of ageKeys) {
+      head.appendChild(Object.assign(document.createElement("th"), {
+        textContent: DATA.ageLabels[age]
+      }));
+    }
+    table.appendChild(head);
 
-    const tbody = document.createElement("tbody");
-    healthKeys.forEach(h => {
+    for (const health of healthKeys) {
       const row = document.createElement("tr");
-      const th = document.createElement("th");
-      th.scope = "row";
-      th.textContent = DATA.genHlthLabels[h];
-      row.append(th);
+      row.appendChild(Object.assign(document.createElement("th"), {
+        textContent: DATA.genHlthLabels[health]
+      }));
 
-      ageKeys.forEach(a => {
-        const cell = lookup.get(h + ":" + a);
+      for (const age of ageKeys) {
+        const cell = lookup.get(health + ":" + age);
         const td = document.createElement("td");
-        td.id = "cell-" + h + "-" + a;
-        if (cell) {
-          td.dataset.tier = cell.tier;
-          td.textContent = (cell.score * 100).toFixed(0);
-          td.title = DATA.genHlthLabels[h] + ", age " + DATA.ageLabels[a] +
-            " -- " + cell.tier + ", predicted " + pct(cell.score);
-        }
-        row.append(td);
-      });
-      tbody.append(row);
-    });
+        td.className = "matrix-cell";
+        td.dataset.tier = cell.tier;
+        td.dataset.key = health + ":" + age;
+        td.textContent = pct0(cell.score);
+        td.title = `${DATA.genHlthLabels[health]}, age ${DATA.ageLabels[age]}: ` +
+                   `${pct(cell.score)} (${cell.tier})`;
+        td.addEventListener("click", () => {
+          chosenHealth = health;
+          chosenAge = age;
+          syncRadios();
+          renderTriage();
+        });
+        row.appendChild(td);
+      }
+      table.appendChild(row);
+    }
+  }
 
-    table.append(thead, tbody);
+  function syncRadios() {
+    for (const input of document.querySelectorAll('input[name="health"]')) {
+      input.checked = Number(input.value) === chosenHealth;
+    }
+    for (const input of document.querySelectorAll('input[name="age"]')) {
+      input.checked = Number(input.value) === chosenAge;
+    }
+  }
+
+  function highlightMatrix() {
+    const key = chosenHealth + ":" + chosenAge;
+    for (const td of document.querySelectorAll(".matrix-cell")) {
+      td.classList.toggle("active", td.dataset.key === key);
+    }
   }
 
   function buildLegend() {
-    const legend = document.getElementById("legend");
-    legend.innerHTML = "";
-    TIER_ORDER.forEach(tier => {
+    const legend = el("legend");
+    legend.textContent = "";
+    for (const tier of TIER_ORDER) {
       const cells = DATA.table.filter(r => r.tier === tier);
-      if (!cells.length) return;
+      if (!cells.length) continue;
       const people = cells.reduce((sum, r) => sum + r.respondents, 0);
       const total = DATA.table.reduce((sum, r) => sum + r.respondents, 0);
 
-      const item = document.createElement("span");
+      const item = document.createElement("div");
+      item.className = "legend-item";
       const swatch = document.createElement("span");
       swatch.className = "swatch";
-      swatch.style.background = "var(" + TIER_VAR[tier] + ")";
-      item.append(swatch, document.createTextNode(
-        tier + " — " + (people / total * 100).toFixed(0) + "% of people"
-      ));
-      legend.append(item);
-    });
+      swatch.style.background = `var(${TIER_VAR[tier]})`;
+      const text = document.createElement("span");
+      text.textContent = `${tier} — ${pct0(people / total)} of people`;
+      item.append(swatch, text);
+      legend.appendChild(item);
+    }
   }
 
-  function render() {
-    const result = document.getElementById("result");
-
-    document.querySelectorAll("td.is-current").forEach(td => td.classList.remove("is-current"));
-
-    if (chosenHealth === null || chosenAge === null) {
-      result.innerHTML = '<p class="result-empty">Answer both questions to see where this person falls in the queue.</p>';
-      return;
-    }
-
-    const cell = lookup.get(chosenHealth + ":" + chosenAge);
-    if (!cell) {
-      result.innerHTML = '<p class="result-empty">No data for that combination.</p>';
-      return;
-    }
-
-    const current = document.getElementById("cell-" + chosenHealth + "-" + chosenAge);
-    if (current) current.classList.add("is-current");
-
-    const copy = TIER_COPY[cell.tier];
-    const lift = cell.observedRate / DATA.population_prevalence;
-
-    const flooredNote = cell.floored
-      ? `<p class="floor-note">Adjusted upward from ${pct(cell.rawScore)}. Survey
-         data shows lower diabetes rates past 80, but that reflects who lives long
-         enough to answer a phone survey &mdash; not lower risk. This person is
-         scored as though they were in the 75-79 band.</p>`
-      : "";
-
-    result.innerHTML = `
-      <div class="verdict">
-        <div class="badge" data-tier="${cell.tier}">${cell.tier}</div>
-        <div class="verdict-copy">
-          <strong>${copy.lead}</strong>
-          <span>${copy.detail}</span>
-        </div>
-      </div>
-      <dl class="stats">
-        <div class="stat">
-          <dt>Model estimate</dt>
-          <dd>${pct(cell.score)}</dd>
-          <small>predicted chance of diabetes</small>
-        </div>
-        <div class="stat">
-          <dt>Observed rate</dt>
-          <dd>${pct(cell.observedRate)}</dd>
-          <small>among ${cell.respondents.toLocaleString()} real respondents</small>
-        </div>
-        <div class="stat">
-          <dt>Versus average</dt>
-          <dd>${lift.toFixed(1)}&times;</dd>
-          <small>population rate is ${pct(DATA.population_prevalence)}</small>
-        </div>
-      </dl>
-      ${flooredNote}
-    `;
-  }
-
-  // ---- Event planner ----------------------------------------------------
-  // Every figure here is read off a yield curve measured on held-out test
-  // rows with this same two-question model. Nothing is simulated.
+  /* ===================== Planner ===================== */
 
   function curveFor(profile) {
-    const curves = DATA.yield_curves || {};
-    return curves[profile] || curves.general;
+    return DATA.yield_curves[profile] || DATA.yield_curves.general;
   }
 
   function shareFoundAt(curve, capacity) {
-    if (!curve) return null;
-    const { capacities, share_found: shares } = curve;
-
-    if (capacity <= capacities[0]) return shares[0] * (capacity / capacities[0]);
-    if (capacity >= capacities[capacities.length - 1]) return shares[shares.length - 1];
-
-    for (let i = 1; i < capacities.length; i++) {
-      if (capacity <= capacities[i]) {
-        const span = capacities[i] - capacities[i - 1];
-        const t = (capacity - capacities[i - 1]) / span;
-        return shares[i - 1] + t * (shares[i] - shares[i - 1]);
+    const caps = curve.capacities;
+    if (capacity <= caps[0]) return curve.share_found[0] * (capacity / caps[0]);
+    for (let i = 1; i < caps.length; i++) {
+      if (capacity <= caps[i]) {
+        const span = caps[i] - caps[i - 1];
+        const weight = span === 0 ? 0 : (capacity - caps[i - 1]) / span;
+        return curve.share_found[i - 1] +
+               weight * (curve.share_found[i] - curve.share_found[i - 1]);
       }
     }
-    return shares[shares.length - 1];
+    return curve.share_found[curve.share_found.length - 1];
   }
 
   function renderPlan() {
-    const panel = document.getElementById("plan");
-    const attendees = Math.max(1, Number(document.getElementById("attendees").value) || 0);
-    const kits = Math.max(1, Number(document.getElementById("kits").value) || 0);
-    const profile = document.getElementById("crowd").value;
+    const attendees = Math.max(1, Number(el("attendees").value) || 0);
+    const kits = Math.max(1, Number(el("kits").value) || 0);
+    const curve = curveFor(el("crowd").value);
+    const capacity = Math.min(1, kits / attendees);
 
-    const curve = curveFor(profile);
-    if (!curve) {
-      panel.innerHTML = '<p class="plan-note">No measured curve available.</p>';
+    const found = shareFoundAt(curve, capacity);
+    const expectedCases = attendees * curve.prevalence;
+    const casesFound = expectedCases * found;
+    const randomFound = expectedCases * capacity;
+    const extra = casesFound - randomFound;
+
+    el("plan").innerHTML =
+      `With <strong>${kits.toLocaleString()}</strong> kits for ` +
+      `<strong>${attendees.toLocaleString()}</strong> people ` +
+      `(<strong>${pct0(capacity)}</strong> capacity), this crowd would be expected ` +
+      `to contain about <strong>${Math.round(expectedCases)}</strong> people with ` +
+      `diabetes.<br>` +
+      `Testing in the order this tool gives finds roughly ` +
+      `<strong>${Math.round(casesFound)}</strong> of them ` +
+      `(<strong>${pct0(found)}</strong>).<br>` +
+      `Testing in queue order would find about ` +
+      `<strong>${Math.round(randomFound)}</strong> — so this is ` +
+      `<strong>${extra >= 0 ? "+" : ""}${Math.round(extra)}</strong> more ` +
+      `cases found for the same number of kits.`;
+  }
+
+  function buildCrowdOptions() {
+    const select = el("crowd");
+    select.textContent = "";
+    for (const [key, curve] of Object.entries(DATA.yield_curves)) {
+      const option = document.createElement("option");
+      option.value = key;
+      option.textContent = curve.label;
+      select.appendChild(option);
+    }
+  }
+
+  /* ===================== Full intake ===================== */
+
+  const FIELD_BY_NAME = new Map(MODEL.fields.map(f => [f.name, f]));
+  const intakeValues = new Map();
+  let intakeGauge = null;
+
+  /* Grouped by what a site needs in order to collect them, which is the
+     project's whole argument -- a volunteer with nothing can still fill the
+     first group in. */
+  const INTAKE_GROUPS = [
+    {
+      title: "A conversation",
+      note: "No equipment. Anyone can ask these.",
+      fields: ["GenHlth", "Age", "Sex", "Income", "Education", "MentHlth",
+               "PhysHlth", "DiffWalk", "Stroke", "HeartDiseaseorAttack",
+               "Smoker", "PhysActivity", "Fruits", "Veggies",
+               "HvyAlcoholConsump", "AnyHealthcare", "NoDocbcCost"]
+    },
+    {
+      title: "Plus a scale",
+      note: "A bathroom scale and a tape measure, about $30.",
+      fields: ["BMI"]
+    },
+    {
+      title: "Plus clinical history",
+      note: "A blood pressure cuff, and the person knowing their own history.",
+      fields: ["HighBP", "HighChol", "CholCheck"]
+    }
+  ];
+
+  function defaultValue(field) {
+    // What an average respondent answers -- NOT field.mean, which is the
+    // scaler's mean and is 0 for every binary question. Falling back to that
+    // would record "no" for all fourteen yes/no questions, including the
+    // strongest one, and quietly return a low, confident-looking risk.
+    return field.populationMean;
+  }
+
+  function buildIntake() {
+    const host = el("intake-controls");
+    host.textContent = "";
+
+    for (const group of INTAKE_GROUPS) {
+      const section = document.createElement("section");
+      section.className = "panel";
+
+      const head = document.createElement("div");
+      head.className = "panel-head";
+      const title = document.createElement("h2");
+      title.className = "panel-title";
+      title.textContent = group.title;
+      head.appendChild(title);
+      section.appendChild(head);
+
+      const note = document.createElement("p");
+      note.className = "panel-note";
+      note.textContent = group.note;
+      section.appendChild(note);
+
+      for (const name of group.fields) {
+        const field = FIELD_BY_NAME.get(name);
+        if (!field) continue;
+        section.appendChild(buildIntakeField(field));
+      }
+      host.appendChild(section);
+    }
+  }
+
+  function buildIntakeField(field) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    wrap.style.marginTop = "14px";
+
+    const label = document.createElement("span");
+    label.className = "field-label";
+    label.textContent = field.label;
+    label.id = "intake-label-" + field.name;
+    wrap.appendChild(label);
+
+    if (field.question) {
+      const hint = document.createElement("span");
+      hint.className = "field-hint";
+      hint.textContent = field.question;
+      wrap.appendChild(hint);
+    }
+
+    if (field.kind === "number") {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = field.min;
+      input.max = field.max;
+      input.step = field.step;
+      input.placeholder = `average: ${field.mean.toFixed(1)} ${field.unit || ""}`.trim();
+      input.setAttribute("aria-labelledby", label.id);
+      input.addEventListener("input", () => {
+        const raw = input.value.trim();
+        if (raw === "") intakeValues.delete(field.name);
+        else intakeValues.set(field.name, Number(raw));
+        renderIntake();
+      });
+      wrap.appendChild(input);
+      return wrap;
+    }
+
+    const options = document.createElement("div");
+    // Long code lists (the 13 age bands) wrap into a grid; short ones read
+    // better stacked, where the wording matters more than the compactness.
+    const compact = field.kind === "binary" || (field.options || []).length > 6;
+    options.className = compact ? "options grid" : "options stack";
+    options.setAttribute("role", "radiogroup");
+    options.setAttribute("aria-labelledby", label.id);
+
+    const choices = field.kind === "binary"
+      ? [{ value: 1, label: field.yes || "Yes" }, { value: 0, label: field.no || "No" }]
+      : field.options;
+
+    for (const choice of choices) {
+      const opt = document.createElement("label");
+      opt.className = "opt";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "intake-" + field.name;
+      input.value = String(choice.value);
+      input.addEventListener("change", () => {
+        intakeValues.set(field.name, choice.value);
+        renderIntake();
+      });
+
+      const span = document.createElement("span");
+      span.textContent = choice.label;
+
+      opt.append(input, span);
+      options.appendChild(opt);
+    }
+
+    wrap.appendChild(options);
+    return wrap;
+  }
+
+  /* The exported logistic regression, applied exactly as export_model.py
+     documents it. Kept as one function so the upload path and the form
+     path cannot drift apart. */
+  function scoreRow(values) {
+    let logit = MODEL.intercept;
+    const contributions = [];
+    const defaulted = [];
+
+    for (const field of MODEL.fields) {
+      let value = values.get(field.name);
+      let wasAnswered = true;
+      if (value === undefined || value === null || Number.isNaN(value)) {
+        value = defaultValue(field);
+        wasAnswered = false;
+        defaulted.push(field.label);
+      }
+      const term = field.coefficient * (value - field.mean) / field.scale;
+      logit += term;
+
+      // Measured against the average respondent, so the breakdown shows how
+      // this person differs from average rather than restating the baseline.
+      const baselineTerm =
+        field.coefficient * (field.populationMean - field.mean) / field.scale;
+
+      contributions.push({
+        field, term, value, wasAnswered, delta: term - baselineTerm
+      });
+    }
+
+    return {
+      risk: 1 / (1 + Math.exp(-logit)),
+      contributions,
+      defaulted
+    };
+  }
+
+  function tierForScore(score) {
+    // The intake model is richer than the card, so its scores are not on the
+    // card's scale. Tiers are assigned by comparison with the population
+    // prevalence instead of by reusing the card's cutoffs, which would
+    // mislabel people.
+    const ratio = score / MODEL.population_prevalence;
+    if (ratio >= 2.0) return "Priority 1";
+    if (ratio >= 1.2) return "Priority 2";
+    if (ratio >= 0.6) return "Priority 3";
+    return "Priority 4";
+  }
+
+  function renderIntake() {
+    const answered = intakeValues.size;
+    const result = scoreRow(intakeValues);
+    const verdict = el("verdict2");
+
+    if (answered === 0) {
+      setGauge(intakeGauge, null);
+      verdict.innerHTML =
+        '<p class="empty">Answer anything on the left. Unanswered questions ' +
+        'fall back to the population average.</p>';
+      el("contrib").textContent = "";
       return;
     }
 
-    const capacity = Math.min(1, kits / attendees);
-    const expectedCases = attendees * curve.prevalence;
-    const foundByModel = expectedCases * shareFoundAt(curve, capacity);
-    // Testing a random c share of the queue finds a random c share of cases.
-    const foundByRandom = expectedCases * capacity;
-    const extra = foundByModel - foundByRandom;
+    setGauge(intakeGauge, result.risk);
 
-    const scale = Math.max(foundByModel, foundByRandom, 1);
-    const pctOf = v => `${(v / scale) * 100}%`;
+    const tier = tierForScore(result.risk);
+    const ratio = result.risk / MODEL.population_prevalence;
+    verdict.innerHTML =
+      `<div class="badge" data-tier="${tier}">${tier}</div>` +
+      `<p class="verdict-lead">${pct(result.risk)} estimated risk</p>` +
+      `<p class="verdict-detail">` +
+        `${ratio.toFixed(1)}&times; the population average of ` +
+        `${pct(MODEL.population_prevalence)}. ` +
+        `${answered} of ${MODEL.fields.length} questions answered; the rest ` +
+        `sit at the population average.` +
+      `</p>`;
 
-    panel.innerHTML = `
-      <p class="headline-figure">
-        Expect to find <em>${Math.round(foundByModel)}</em> of the
-        ${Math.round(expectedCases)} people with diabetes in that queue.
-      </p>
-      <div class="compare">
-        <div class="compare-row">
-          <span>Using the card</span>
-          <span class="bar bar-model"><i style="width:${pctOf(foundByModel)}"></i></span>
-          <b>${Math.round(foundByModel)}</b>
-        </div>
-        <div class="compare-row">
-          <span>First come, first served</span>
-          <span class="bar bar-random"><i style="width:${pctOf(foundByRandom)}"></i></span>
-          <b>${Math.round(foundByRandom)}</b>
-        </div>
-      </div>
-      <p class="plan-note">
-        ${kits} kits across ${attendees} people is ${(capacity * 100).toFixed(0)}% capacity.
-        That is <strong>${Math.round(extra)} more ${Math.round(extra) === 1 ? "person" : "people"}</strong>
-        found for the same number of kits. Based on ${curve.n.toLocaleString()} held-out
-        survey respondents matching this profile, whose diabetes rate is
-        ${pct(curve.prevalence)}.
-      </p>
-    `;
+    renderContributions(result.contributions);
   }
 
-  ["attendees", "kits", "crowd"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderPlan);
+  function renderContributions(contributions) {
+    const host = el("contrib");
+    host.textContent = "";
+
+    // Only answered questions. Charting the defaults would fill the panel
+    // with bars for things nobody was asked.
+    const ranked = contributions
+      .filter(c => c.wasAnswered && Math.abs(c.delta) > 0.001)
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+      .slice(0, 10);
+
+    if (!ranked.length) {
+      host.innerHTML =
+        '<p class="panel-note">Every answer so far matches the population ' +
+        'average, so nothing has moved the estimate yet.</p>';
+      return;
+    }
+
+    const widest = Math.max(...ranked.map(c => Math.abs(c.delta)));
+
+    for (const item of ranked) {
+      const row = document.createElement("div");
+      row.className = "contrib-row";
+
+      const name = document.createElement("div");
+      name.className = "contrib-name";
+      name.textContent = item.field.label;
+      name.title = item.field.label;
+
+      const bar = document.createElement("div");
+      bar.className = "contrib-bar";
+
+      const axis = document.createElement("div");
+      axis.className = "contrib-axis";
+      axis.style.left = "50%";
+      bar.appendChild(axis);
+
+      const fill = document.createElement("div");
+      const half = (Math.abs(item.delta) / widest) * 50;
+      fill.className = "contrib-fill " + (item.delta > 0 ? "up" : "down");
+      if (item.delta > 0) {
+        fill.style.left = "50%";
+      } else {
+        fill.style.left = (50 - half) + "%";
+      }
+      fill.style.width = half + "%";
+      bar.appendChild(fill);
+
+      const value = document.createElement("div");
+      value.className = "contrib-value";
+      value.textContent = (item.delta > 0 ? "+" : "") + item.delta.toFixed(2);
+
+      row.append(name, bar, value);
+      host.appendChild(row);
+    }
+  }
+
+  /* ===================== Upload ===================== */
+
+  const ALIAS_TO_FIELD = new Map();
+  for (const field of MODEL.fields) {
+    ALIAS_TO_FIELD.set(field.name.toLowerCase(), field.name);
+    for (const alias of field.aliases || []) {
+      ALIAS_TO_FIELD.set(alias.toLowerCase(), field.name);
+    }
+  }
+
+  const MAX_ROWS_SHOWN = 200;
+  let rankedRows = [];
+
+  /* A CSV parser that understands quoted fields and embedded commas,
+     newlines and doubled quotes. Splitting on commas would silently corrupt
+     any file with a quoted address or a comma in a label. */
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let value = "";
+    let quoted = false;
+
+    const pushValue = () => { row.push(value); value = ""; };
+    const pushRow = () => { pushValue(); rows.push(row); row = []; };
+
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+
+      if (quoted) {
+        if (char === '"') {
+          if (text[i + 1] === '"') { value += '"'; i++; }
+          else quoted = false;
+        } else value += char;
+        continue;
+      }
+
+      if (char === '"') { quoted = true; }
+      else if (char === ",") { pushValue(); }
+      else if (char === "\r") { /* handled by the \n that follows */ }
+      else if (char === "\n") { pushRow(); }
+      else value += char;
+    }
+
+    if (value !== "" || row.length) pushRow();
+    return rows.filter(r => r.some(cell => cell.trim() !== ""));
+  }
+
+  const NEGATIVE = new Set(["no", "n", "false", "f", "0", "none", ""]);
+  const POSITIVE = new Set(["yes", "y", "true", "t", "1"]);
+
+  function coerce(fieldName, raw) {
+    const field = FIELD_BY_NAME.get(fieldName);
+    const text = String(raw).trim().toLowerCase();
+    if (text === "") return undefined;
+
+    if (field.kind === "binary") {
+      if (POSITIVE.has(text)) return 1;
+      if (NEGATIVE.has(text)) return 0;
+      const numeric = Number(text);
+      return Number.isFinite(numeric) ? (numeric > 0 ? 1 : 0) : undefined;
+    }
+
+    const numeric = Number(text);
+    if (!Number.isFinite(numeric)) {
+      // Allow the written label as well as the code, so "Very good" works
+      // where a site exported human-readable answers.
+      if (field.options) {
+        const match = field.options.find(o => o.label.toLowerCase() === text);
+        if (match) return match.value;
+      }
+      return undefined;
+    }
+
+    // Age arrives either as a BRFSS band (1-13) or as years. A value above
+    // the band range can only be years, so it is converted rather than
+    // clamped -- clamping would quietly file a 55-year-old as "80+".
+    if (field.years && numeric > 13) return ageToBand(numeric);
+    return numeric;
+  }
+
+  function ageToBand(years) {
+    if (years < 25) return 1;
+    if (years >= 80) return 13;
+    return Math.min(13, Math.floor((years - 25) / 5) + 2);
+  }
+
+  function mapColumns(header) {
+    const mapping = [];
+    const claimed = new Set();
+    for (let i = 0; i < header.length; i++) {
+      const key = header[i].trim().toLowerCase().replace(/\s+/g, "_");
+      const field = ALIAS_TO_FIELD.get(key);
+      const used = field && !claimed.has(field);
+      if (used) claimed.add(field);
+      mapping.push({ column: header[i], index: i, field: used ? field : null });
+    }
+    return mapping;
+  }
+
+  function renderMapping(mapping) {
+    const table = el("mapping");
+    table.textContent = "";
+
+    const head = document.createElement("tr");
+    for (const text of ["Column in your file", "Used as", "Status"]) {
+      head.appendChild(Object.assign(document.createElement("th"), { textContent: text }));
+    }
+    table.appendChild(head);
+
+    for (const entry of mapping) {
+      const row = document.createElement("tr");
+      row.appendChild(Object.assign(document.createElement("td"), {
+        textContent: entry.column
+      }));
+      row.appendChild(Object.assign(document.createElement("td"), {
+        textContent: entry.field ? FIELD_BY_NAME.get(entry.field).label : "—"
+      }));
+      row.appendChild(Object.assign(document.createElement("td"), {
+        textContent: entry.field ? "matched" : "ignored"
+      }));
+      table.appendChild(row);
+    }
+
+    const matched = mapping.filter(m => m.field).map(m => m.field);
+    const missing = MODEL.fields
+      .filter(f => !matched.includes(f.name))
+      .map(f => f.label);
+
+    if (missing.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 3;
+      cell.style.whiteSpace = "normal";
+      cell.style.color = "var(--p2)";
+      cell.textContent =
+        `Not found in your file, so the population average is used for every ` +
+        `row: ${missing.join(", ")}.`;
+      row.appendChild(cell);
+      table.appendChild(row);
+    }
+
+    el("mapping-panel").hidden = false;
+  }
+
+  function showUploadError(message) {
+    const box = el("upload-error");
+    box.innerHTML = `<strong>That file could not be read.</strong> ${message}`;
+    box.hidden = false;
+    el("mapping-panel").hidden = true;
+    el("results-panel").hidden = true;
+  }
+
+  function handleCSV(text) {
+    el("upload-error").hidden = true;
+
+    const rows = parseCSV(text);
+    if (rows.length < 2) {
+      showUploadError("It needs a header row and at least one row of people.");
+      return;
+    }
+
+    const mapping = mapColumns(rows[0]);
+    renderMapping(mapping);
+
+    const used = mapping.filter(m => m.field);
+    if (!used.length) {
+      showUploadError(
+        "None of its column names matched a question the model uses. Expected " +
+        "names like age, genhlth, bmi, highbp."
+      );
+      return;
+    }
+
+    const idColumn = mapping.find(m =>
+      /^(id|name|person|participant|record)$/i.test(m.column.trim())
+    );
+
+    rankedRows = rows.slice(1).map((cells, index) => {
+      const values = new Map();
+      for (const entry of used) {
+        const value = coerce(entry.field, cells[entry.index] ?? "");
+        if (value !== undefined) values.set(entry.field, value);
+      }
+      const scored = scoreRow(values);
+      return {
+        label: idColumn ? (cells[idColumn.index] || `Row ${index + 2}`)
+                        : `Row ${index + 2}`,
+        risk: scored.risk,
+        answered: values.size,
+        defaulted: scored.defaulted.length,
+        tier: tierForScore(scored.risk)
+      };
+    });
+
+    rankedRows.sort((a, b) => b.risk - a.risk);
+    rankedRows.forEach((row, index) => { row.rank = index + 1; });
+
+    renderResults();
+  }
+
+  function renderResults() {
+    const table = el("results");
+    table.textContent = "";
+
+    const head = document.createElement("tr");
+    for (const text of ["Order", "Person", "Estimated risk", "Priority", "Answers used"]) {
+      head.appendChild(Object.assign(document.createElement("th"), { textContent: text }));
+    }
+    table.appendChild(head);
+
+    for (const row of rankedRows.slice(0, MAX_ROWS_SHOWN)) {
+      const tr = document.createElement("tr");
+
+      const rank = document.createElement("td");
+      rank.className = "num";
+      rank.textContent = row.rank;
+
+      const label = document.createElement("td");
+      label.textContent = row.label;
+
+      const risk = document.createElement("td");
+      risk.className = "num";
+      risk.textContent = pct(row.risk);
+
+      const tier = document.createElement("td");
+      tier.dataset.tier = row.tier;
+      tier.textContent = row.tier;
+
+      const answers = document.createElement("td");
+      answers.className = "num";
+      answers.textContent = row.defaulted
+        ? `${row.answered} (${row.defaulted} averaged)`
+        : String(row.answered);
+
+      tr.append(rank, label, risk, tier, answers);
+      table.appendChild(tr);
+    }
+
+    const counts = {};
+    for (const tier of TIER_ORDER) {
+      counts[tier] = rankedRows.filter(r => r.tier === tier).length;
+    }
+
+    el("results-summary").textContent =
+      `${rankedRows.length.toLocaleString()} people, highest estimated risk first.`;
+
+    el("tier-summary").innerHTML = TIER_ORDER
+      .filter(tier => counts[tier])
+      .map(tier =>
+        `<strong style="color:var(${TIER_VAR[tier]})">${counts[tier]}</strong> ${tier}`
+      ).join(" &nbsp;·&nbsp; ") +
+      `<br><span style="color:var(--ink-faint);font-size:13.5px">` +
+      `Test downward from the top until the kits run out.</span>`;
+
+    el("results-truncation").textContent = rankedRows.length > MAX_ROWS_SHOWN
+      ? `Showing the first ${MAX_ROWS_SHOWN} of ${rankedRows.length.toLocaleString()}. ` +
+        `Copy or download for the full list.`
+      : "";
+
+    el("results-panel").hidden = false;
+  }
+
+  function rankedAsCSV() {
+    const lines = ["order,person,estimated_risk,priority,answers_used,answers_averaged"];
+    for (const row of rankedRows) {
+      const person = `"${String(row.label).replace(/"/g, '""')}"`;
+      lines.push([
+        row.rank, person, row.risk.toFixed(4), `"${row.tier}"`,
+        row.answered, row.defaulted
+      ].join(","));
+    }
+    return lines.join("\n");
+  }
+
+  function sampleQueue() {
+    // Built from the card's own answer combinations so the sample exercises
+    // the real range rather than inventing plausible-looking people.
+    const lines = ["id,age,genhlth,bmi,highbp,highchol,smoker,physactivity"];
+    let index = 1;
+    for (const health of healthKeys) {
+      for (const age of ageKeys) {
+        if ((index + age) % 3 !== 0) { index++; continue; }
+        const bmi = (22 + ((health * 3 + age) % 16)).toFixed(1);
+        lines.push([
+          `Attendee ${index}`, age, health, bmi,
+          health >= 4 ? "yes" : "no",
+          age >= 8 ? "yes" : "no",
+          index % 4 === 0 ? "yes" : "no",
+          index % 3 === 0 ? "no" : "yes"
+        ].join(","));
+        index++;
+      }
+    }
+    return lines.join("\n");
+  }
+
+  function readFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => handleCSV(String(reader.result));
+    reader.onerror = () => showUploadError("The browser could not read the file.");
+    reader.readAsText(file);
+  }
+
+  function wireUpload() {
+    const drop = el("drop");
+    const input = el("file");
+
+    el("pick").addEventListener("click", () => input.click());
+    input.addEventListener("change", () => readFile(input.files[0]));
+    el("demo").addEventListener("click", () => handleCSV(sampleQueue()));
+
+    for (const name of ["dragenter", "dragover"]) {
+      drop.addEventListener(name, event => {
+        event.preventDefault();
+        drop.classList.add("over");
+      });
+    }
+    for (const name of ["dragleave", "drop"]) {
+      drop.addEventListener(name, event => {
+        event.preventDefault();
+        drop.classList.remove("over");
+      });
+    }
+    drop.addEventListener("drop", event => {
+      readFile(event.dataTransfer?.files?.[0]);
+    });
+
+    el("copy").addEventListener("click", async () => {
+      const button = el("copy");
+      try {
+        await navigator.clipboard.writeText(rankedAsCSV());
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Copy blocked — use Download";
+      }
+      setTimeout(() => { button.textContent = "Copy ranked list"; }, 2200);
+    });
+
+    el("download").addEventListener("click", () => {
+      const blob = new Blob([rankedAsCSV()], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ranked-queue.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  /* ===================== Evidence ===================== */
+
+  function buildEvidence() {
+    const table = el("validation");
+    table.textContent = "";
+
+    const head = document.createElement("tr");
+    for (const text of ["Checked against", "People", "Cases", "Ranking skill (AUC)",
+                        "Found at 20% capacity"]) {
+      head.appendChild(Object.assign(document.createElement("th"), { textContent: text }));
+    }
+    table.appendChild(head);
+
+    const rows = [
+      ["Self-reported diagnosis, NHANES", VALIDATION.pooled.self_reported],
+      ["Laboratory HbA1c ≥ 6.5%, NHANES", VALIDATION.pooled.lab]
+    ];
+
+    for (const [label, result] of rows) {
+      const tr = document.createElement("tr");
+      tr.appendChild(Object.assign(document.createElement("td"), { textContent: label }));
+
+      const n = document.createElement("td");
+      n.className = "num";
+      n.textContent = result.n.toLocaleString();
+
+      const cases = document.createElement("td");
+      cases.className = "num";
+      cases.textContent = result.cases.toLocaleString();
+
+      const auc = document.createElement("td");
+      auc.className = "num";
+      auc.textContent = `${result.roc_auc.toFixed(3)} ` +
+        `(${result.ci_low.toFixed(3)}–${result.ci_high.toFixed(3)})`;
+
+      const found = document.createElement("td");
+      found.className = "num";
+      found.textContent = `${pct(result.yield_at_20pct)} — ` +
+        `${result.lift_vs_random.toFixed(2)}× random`;
+
+      tr.append(n, cases, auc, found);
+      table.appendChild(tr);
+    }
+
+    for (const cycle of VALIDATION.per_cycle) {
+      const tr = document.createElement("tr");
+      tr.appendChild(Object.assign(document.createElement("td"), {
+        textContent: `— of which NHANES ${cycle.cycle} (lab)`
+      }));
+      const n = document.createElement("td");
+      n.className = "num";
+      n.textContent = cycle.lab.n.toLocaleString();
+      const cases = document.createElement("td");
+      cases.className = "num";
+      cases.textContent = cycle.lab.cases.toLocaleString();
+      const auc = document.createElement("td");
+      auc.className = "num";
+      auc.textContent = cycle.lab.roc_auc.toFixed(3);
+      const found = document.createElement("td");
+      found.className = "num";
+      found.textContent = pct(cycle.lab.yield_at_20pct);
+      tr.append(n, cases, auc, found);
+      table.appendChild(tr);
+    }
+
+    const test = VALIDATION.undiagnosed_test;
+    const diagnosed = test.caught_at_20pct_diagnosed;
+    const undiagnosed = test.caught_at_20pct_undiagnosed;
+
+    el("undiagnosed").innerHTML =
+      `<p class="panel-note" style="margin-bottom:14px">` +
+        `Of ${test.n_lab_positive.toLocaleString()} people whose blood said ` +
+        `diabetes, <strong>${test.n_undiagnosed}</strong> had never been told. ` +
+        `Those are the people a free screening event exists to find.` +
+      `</p>` +
+      `<div class="corroborate" style="border-top:0;padding-top:0">` +
+        `<div class="stat">` +
+          `<span class="stat-value" style="color:var(--p3)">${pct0(diagnosed)}</span>` +
+          `<span class="stat-label">Already diagnosed, flagged</span>` +
+        `</div>` +
+        `<div class="stat">` +
+          `<span class="stat-value" style="color:var(--p1)">${pct0(undiagnosed)}</span>` +
+          `<span class="stat-label">Never told, flagged</span>` +
+        `</div>` +
+      `</div>` +
+      `<div class="floor-note" style="margin-top:18px">` +
+        `<strong>This gap is the honest headline.</strong> The card was trained on ` +
+        `people who had already been diagnosed, so it is markedly better at ` +
+        `re-finding them than at finding the undiagnosed — a ` +
+        `${(test.recall_gap * 100).toFixed(1)}-point difference. It still beats ` +
+        `queue order for undiagnosed people ` +
+        `(${pct0(undiagnosed)} against the ${pct0(VALIDATION.capacity)} random order ` +
+        `would reach), but by far less than the headline number suggests.` +
+      `</div>`;
+
+    el("note-undiagnosed").textContent =
+      `The training survey records diagnosed diabetes only. Against NHANES blood ` +
+      `work, the card flags ${pct0(diagnosed)} of already-diagnosed cases but only ` +
+      `${pct0(undiagnosed)} of those never told — the limitation is real and ` +
+      `measured, not merely suspected.`;
+  }
+
+  /* ===================== Boot ===================== */
+
+  el("health-question").textContent = DATA.questions[0];
+  el("age-question").textContent = DATA.questions[1];
+
+  buildOptions(el("health-options"), healthKeys, DATA.genHlthLabels, "health", key => {
+    chosenHealth = key;
+    renderTriage();
+  });
+  buildOptions(el("age-options"), ageKeys, DATA.ageLabels, "age", key => {
+    chosenAge = key;
+    renderTriage();
   });
 
-  buildOptions(
-    document.getElementById("health-options"),
-    healthKeys, DATA.genHlthLabels, "health",
-    key => { chosenHealth = key; render(); }
-  );
-  buildOptions(
-    document.getElementById("age-options"),
-    ageKeys, DATA.ageLabels, "age",
-    key => { chosenAge = key; render(); }
-  );
+  triageGauge = buildGauge(el("gauge"));
+  intakeGauge = buildGauge(el("gauge2"));
+
   buildMatrix();
   buildLegend();
-  render();
+  buildCrowdOptions();
+  buildIntake();
+  buildEvidence();
+  wireUpload();
+
+  for (const id of ["attendees", "kits", "crowd"]) {
+    el(id).addEventListener("input", renderPlan);
+  }
+
+  renderTriage();
+  renderIntake();
   renderPlan();
 </script>
 </body>
