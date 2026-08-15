@@ -1,13 +1,9 @@
 """Tests for the NHANES external validation.
 
-The validation is the only place the project checks itself against a
-laboratory outcome, so the arithmetic that gets it there deserves the same
-scrutiny as the model. Two things are easy to get silently wrong:
-
-  * the age harmonisation, because an off-by-one in the band mapping shifts
-    every NHANES respondent by five years and still produces a plausible AUC;
-  * the undiagnosed comparison, because it is the project's headline negative
-    result and a reversed subtraction would turn it into a positive one.
+Two things here are easy to get wrong without anything failing: the age
+harmonisation, where an off-by-one shifts every NHANES respondent by five years
+and still yields a plausible AUC, and the undiagnosed comparison, where a
+reversed subtraction turns the headline negative result into a positive one.
 """
 
 import json

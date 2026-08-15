@@ -1,37 +1,16 @@
-"""Score the shipped card on a different survey, against a laboratory outcome.
+"""Score the shipped card on NHANES, against a laboratory outcome.
 
-Everything else in this project is measured on held-out rows of BRFSS 2015 --
-same survey, same year, same sampling frame, same self-reported label. That is
-the standard thing to do and it leaves two questions unanswered:
+Everything else here is measured on held-out BRFSS rows with a self-reported
+label. This asks whether the card survives a different survey, and whether it
+works against diabetes rather than against having been told you have diabetes.
 
-  1. Does the card work on people it was not sampled alongside?
-  2. Does it work against *diabetes*, rather than against *having been told you
-     have diabetes*?
+Computes three things: ranking skill against the self-reported label, the same
+against HbA1c >= 6.5%, and the gap between how well it surfaces diagnosed
+versus undiagnosed cases. The third is the one that matters; it prints whichever
+way it falls.
 
-Question 2 is the project's largest declared limitation. The report says the
-model likely under-ranks undiagnosed people, and until now that was an argument
-from first principles with no measurement behind it. NHANES draws blood, so it
-can settle the argument: HbA1c >= 6.5% is the diagnostic threshold and applies
-whether or not anyone has ever told the person.
-
-Three things are computed here, in increasing order of how much they matter:
-
-  * Transfer. The card's ranking skill on NHANES against the *self-reported*
-    label, which is the closest match to what it was trained on. A large drop
-    here would mean the card does not survive a change of survey.
-
-  * Lab-confirmed. The same ranking skill against HbA1c >= 6.5%. This is the
-    outcome a screening event actually cares about.
-
-  * The undiagnosed test. Among people whose blood says diabetes, compare the
-    card's scores for those who knew against those who did not. If the report's
-    stated fear is right, the undiagnosed group scores lower and the card misses
-    them at a higher rate. This prints either way.
-
-Nothing here is refitted. The exact 65-cell table in results/lookup_table.json
--- survivorship floor included -- is applied by lookup, because that table is
-what a site would print and carry. Refitting on NHANES would measure a model
-nobody deploys.
+Nothing is refitted. The 65-cell table in results/lookup_table.json is applied
+by lookup, because that table is what a site would print and carry.
 
 Usage:
     python src/external_validation.py

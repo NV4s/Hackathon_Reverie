@@ -1,25 +1,15 @@
-"""How does the model compare against the rules clinics already use?
+"""Compare the model against the screening rules clinics already use.
 
-Until this existed, the project measured itself against random allocation and
-against its own richer tiers. Neither is the real competitor. A screening site
-deciding who to test today does not roll dice -- it applies a guideline, and the
-relevant question is whether a model beats the guideline.
+Random allocation is not the real competitor -- a site deciding who to test
+applies a guideline. Three, all implementable from this dataset:
 
-Three external baselines, all implementable exactly from this dataset:
+  USPSTF 2021   ages 35-70, BMI >= 25. Current recommendation. Needs a scale.
+  USPSTF 2015   ages 40-70, BMI >= 25. Shows what the 2021 expansion bought.
+  Age >= 45     The old rule of thumb, and the only one needing no equipment.
 
-  USPSTF 2021   Screen adults 35-70 with BMI >= 25. The current US Preventive
-                Services Task Force recommendation. Needs a scale.
-                https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes
-  USPSTF 2015   The previous version: ages 40-70, BMI >= 25. Included to show
-                what the 2021 expansion bought.
-  Age >= 45     The oldest rule of thumb, and the only one of the three that
-                needs no equipment at all.
-
-The comparison is made at **matched capacity**. A threshold rule flags whatever
-share of the queue it flags; comparing its recall against a model operating at
-some other capacity would be meaningless. So for each rule we record how much of
-the queue it selects, then ask what our model finds when handed exactly that
-many test kits.
+Scored at matched capacity: a threshold rule flags whatever share of the queue
+it flags, so each model is scored at exactly that share. Comparing recall across
+different capacities would mean nothing.
 
 Usage:
     python src/baselines.py

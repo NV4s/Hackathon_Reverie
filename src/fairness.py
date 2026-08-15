@@ -1,25 +1,12 @@
 """Does the triage work equally well for everyone it would be used on?
 
-A screening tool that ranks well on average can still fail a subgroup, and the
-failure mode here is specific and serious: if the model flags a smaller share of
-the diabetic people in one group than another, that group gets fewer test kits
-for the same underlying need. Average AUC cannot see that.
+A tool that ranks well on average can still flag a smaller share of one group's
+cases than another's, which means that group gets fewer kits for the same need.
+Average AUC cannot see that.
 
-Three things are measured per subgroup:
-
-  Discrimination  -- ROC-AUC within the subgroup. Can the model tell apart the
-                     people who have diabetes from those who do not, *among
-                     people like this*?
-  Recall parity   -- at one global operating threshold, what share of the
-                     subgroup's actual cases get flagged? This is the equal-
-                     opportunity criterion, and it is the one that maps onto
-                     "who gets a kit".
-  Calibration     -- does a stated risk of 30% mean 30% for this group? A group
-                     whose risk is systematically understated is pushed down
-                     every queue the tool builds.
-
-The subgroups are the axes a public-health reviewer would ask about, plus the
-ones this project's own equity argument depends on.
+Per subgroup: ROC-AUC within the group, recall at one global threshold (the
+equal-opportunity criterion, and the one that maps onto who gets a kit), and
+calibration -- whether a stated 30% means 30% here.
 
 Usage:
     python src/fairness.py

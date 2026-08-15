@@ -1,40 +1,16 @@
 """Download the NHANES cycles used for external validation.
 
-The model is trained on BRFSS 2015, a telephone survey whose diabetes label is
-*self-reported diagnosis*. That is the project's largest stated limitation: a
-person who has diabetes and has never been told is labelled healthy, and those
-people skew toward exactly the population a free screening event exists to
-reach.
+NHANES is an in-person examination survey with a laboratory HbA1c, so the card
+can be scored against measured diabetes rather than self-reported diagnosis.
+Three cycles (2013-2014 H, 2015-2016 I, 2017-2018 J), five SAS XPORT files
+each: DEMO, HUQ, GHB, DIQ, BMX.
 
-NHANES fixes that. It is an in-person examination survey that draws blood, so
-it carries a laboratory HbA1c for every examined adult. HbA1c >= 6.5% is the
-diagnostic threshold, and it does not care whether anyone ever told the person.
-Cross-referencing it against the same "has a doctor ever told you" question
-BRFSS asks isolates the undiagnosed group directly.
-
-Three cycles are pulled so the validation is not a single snapshot:
-
-    2013-2014   suffix H
-    2015-2016   suffix I    (contemporaneous with the BRFSS training data)
-    2017-2018   suffix J
-
-Five files per cycle, each a SAS XPORT:
-
-    DEMO   demographics -- age, sex, household income
-    HUQ    health utilisation -- HUQ010 is the self-rated health question
-    GHB    glycohemoglobin -- LBXGH, the lab HbA1c
-    DIQ    diabetes questionnaire -- DIQ010, "has a doctor ever told you"
-    BMX    body measures -- examiner-measured BMI
-
-NHANES is public domain and needs no credentials. Files are cached under
-data/nhanes/ and their sha256 recorded on first download, so a later run that
-receives different bytes fails loudly rather than quietly revalidating against
-a different population.
+Public domain, no credentials. Files cache under data/nhanes/ with their sha256
+recorded on first download, so changed upstream bytes fail rather than silently
+revalidating against a different population.
 
 Usage:
-    python src/fetch_external.py
-    python src/fetch_external.py --force
-    python src/fetch_external.py --allow-upstream-change
+    python src/fetch_external.py [--force] [--allow-upstream-change]
 """
 
 import argparse

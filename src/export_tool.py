@@ -1,19 +1,12 @@
 """Export the two-question triage as a lookup table.
 
-The report recommends a protocol that "fits on an index card". This script
-produces that card: the two-question model has only 5 x 13 = 65 possible
-inputs, so instead of shipping a model, we ship its complete output.
+The two-question model has only 5 x 13 = 65 possible inputs, so this ships its
+complete output rather than the model. A table cannot drift from the model it
+came from, needs no runtime, and works during a power cut.
 
-That choice is deliberate. A lookup table cannot drift from the model it came
-from, needs no runtime, and can be printed and used when the power is out --
-which is the deployment context the whole project is arguing for.
-
-For each cell it records:
-  - the model's predicted probability
-  - the *observed* prevalence among real respondents in that cell, so the
-    tool can be checked against reality rather than taken on faith
-  - a priority tier, set so that tier 1 is roughly the highest-risk 20% of a
-    representative population
+Each cell records the predicted probability, the observed prevalence among real
+respondents in that cell, and a priority tier set so tier 1 is roughly the
+highest-risk 20% of a representative population.
 
 Usage:
     python src/export_tool.py

@@ -14,7 +14,7 @@ are kits, someone has to decide who gets tested. That decision is usually made
 by queue order.
 
 Using 253,680 CDC survey responses, this project asks how well that decision
-can be made with **no clinical equipment at all** — just a volunteer asking
+can be made with **no clinical equipment at all**: a volunteer asking
 questions at a folding table.
 
 The answer is that it can be made surprisingly well:
@@ -26,17 +26,15 @@ The answer is that it can be made surprisingly well:
 | Cases found by a **two-question** form at the same capacity | **47.1%** | 46.0-48.1% |
 | Two questions as a share of the full clinical workup's case-finding | **83%** | — |
 
-That last figure is worth stating precisely, because there are two defensible
-ways to compute it and they are usually not the same number. Measured by cases
-actually found at 20% capacity it is 83.0% (47.1 / 56.7). Measured by ranking
-skill above chance it is 83.1%. The two agree here, which is the reason the
-claim is made at all — a ratio of ROC-AUCs alone would have been the flattering
-metric, and it is not being relied on.
+There are two defensible ways to compute that last figure. By cases actually
+found at 20% capacity it is 83.0% (47.1 / 56.7); by ranking skill above chance
+it is 83.1%. They agree, which is why the claim is made at all. A ratio of
+ROC-AUCs alone would have been the flattering measure.
 
-The comparison that matters most is not against chance, though. It is against
-the rule a clinic would apply instead. The current
+The comparison that matters is against the rule a clinic would apply instead.
+The current
 [USPSTF recommendation](https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/screening-for-prediabetes-and-type-2-diabetes)
-— screen adults 35-69 with BMI ≥ 25 — flags **50.0%** of the queue to find
+(screen adults 35-69 with BMI ≥ 25) flags **50.0%** of the queue to find
 **59.3%** of cases. Two spoken questions, given exactly the same number of
 kits and no scale, find **84.4%**.
 
@@ -47,25 +45,24 @@ budget while needing less equipment than it does.
 
 ### Checked against blood, including where it fails
 
-Everything above is measured on a survey where diabetes is *self-reported*. To
-test whether that matters, the finished card was applied unchanged to **NHANES**
-— an in-person examination survey that draws blood — across three cycles and
-16,373 examined adults.
+Everything above is measured on a survey where diabetes is self-reported. The
+finished card was therefore applied unchanged to **NHANES**, an in-person
+examination survey that draws blood, across three cycles and 16,373 examined
+adults.
 
 It transfers. Against a laboratory HbA1c ≥ 6.5% the card scores **0.7783**
 ROC-AUC and finds **48.2%** of confirmed cases at 20% capacity, 2.41× what
-queue order returns. Per cycle the figure is flat across 2013–2018.
+queue order returns, and the per-cycle figure is flat across 2013–2018.
 
-It also has a real hole, and this is the finding the report would most want a
-reader to take away. Of 2,042 people whose blood said diabetes, **493 had never
-been told**. At 20% capacity the card flags 54.3% of the already-diagnosed and
-only **31.9%** of those never told — a 22.4-point gap, in precisely the group a
-free screening event exists to reach. Section 2 predicted this from the shape
-of the training label; Section 4 measures it.
+It also has a real hole. Of 2,042 people whose blood said diabetes, **493 had
+never been told**. At 20% capacity the card flags 54.3% of the already-diagnosed
+and only **31.9%** of those never told: a 22.4-point gap, in the group a free
+screening event exists to reach. Section 2 predicted this from the shape of the
+training label. Section 4 measures it.
 
-The tool remains worth deploying — 31.9% still beats the 20% that queue order
-would reach — but a site whose purpose is finding undiagnosed cases should plan
-against a 1.6× lift, not 2.5×.
+The tool is still worth deploying, since 31.9% beats the 20% queue order
+reaches, but a site whose purpose is finding undiagnosed cases should plan
+against a 1.6× lift rather than 2.5×.
 
 ---
 
@@ -73,13 +70,12 @@ against a 1.6× lift, not 2.5×.
 
 **More than 1 in 4 American adults with diabetes does not know they have it.**
 The CDC's National Diabetes Statistics Report puts it at 27.6% of adults with
-diabetes — **11.0 million people** — undiagnosed as of 2023, out of 40.1
+diabetes, **11.0 million people**, undiagnosed as of 2023, out of 40.1
 million with the condition ([CDC, National Diabetes Statistics
 Report](https://www.cdc.gov/diabetes/php/data-research/index.html)).
 
-Undiagnosed diabetes is not a benign state — it progresses silently toward
-retinopathy, kidney disease, neuropathy, and amputation, all of which are
-substantially preventable if the condition is caught and managed early.
+Undiagnosed diabetes progresses silently toward retinopathy, kidney disease,
+neuropathy and amputation, all substantially preventable if caught early.
 
 Finding those people requires testing them, and testing costs money. Free
 community screening events exist precisely to reach people outside the
@@ -103,10 +99,9 @@ Prevalence is three times higher in the poorest band than the richest. And
 respondents who reported that in the past year they *needed a doctor but could
 not afford one* have higher prevalence than those who could (17.5% vs 13.6%).
 
-The people at highest risk are disproportionately the people least likely to
-be sitting in a clinic where a physician would order a test. A screening
-programme that waits for them will not find them. One that goes to them, and
-spends its limited kits well, might.
+The people at highest risk are the least likely to be sitting in a clinic where
+a physician would order a test. A programme that waits for them will not find
+them; one that goes to them and spends its kits well might.
 
 ---
 
@@ -123,13 +118,13 @@ Surveillance System (BRFSS) 2015 telephone survey.
 
 ### Cleaning, and what did not need cleaning
 
-Honest accounting matters more here than a long cleaning section:
+The dataset needed very little:
 
 - **No imputation was performed**, because there are no missing values.
 - **The `ID` column was dropped.** It is a row identifier, not a feature.
 - **24,206 duplicate rows (9.54%) were kept.** They are not data errors. Every
-  feature is a coarse category — a 13-band age, a 5-point health rating, a set
-  of yes/no answers — so among 253,680 people, identical answer patterns are
+  feature is a coarse category (a 13-band age, a 5-point health rating, a set
+  of yes/no answers), so among 253,680 people identical answer patterns are
   expected. Deleting them would remove real respondents and bias the
   prevalence estimates.
 - **No outlier removal.** The only genuinely continuous feature is BMI, whose
@@ -143,13 +138,13 @@ respondents can be projected to the US population, correcting for unequal
 selection probability and non-response. **This UCI extract does not include
 them**, so every figure here is computed on unweighted respondents.
 
-The consequence is not uniform, and it is worth separating:
+The consequence is not uniform:
 
 - **Ranking is essentially unaffected.** ROC-AUC depends on the order of
   predicted risk within the sample, and the yield curve is a ranking statistic
   too. These are the numbers the recommendation rests on.
 - **Population quantities are respondent quantities.** The 13.93% prevalence is
-  the share among *respondents*, not a US estimate — the CDC's weighted figure
+  the share among *respondents*, not a US estimate; the CDC's weighted figure
   is lower. The income gradient in Section 1 is likewise a respondent gradient.
   Both are used qualitatively here, and the direction of those effects is well
   established elsewhere, but the exact percentages should not be quoted as
@@ -157,8 +152,8 @@ The consequence is not uniform, and it is worth separating:
 - **The tool's tier cutoffs are the real casualty.** `src/export_tool.py`
   assigns priority tiers by cumulative *respondent* share, so "Priority 1 is
   the top 17.4% of people" means the top 17.4% of BRFSS respondents. A site
-  whose queue differs from the respondent mix — which it will — should expect
-  the tiers to cover different fractions of its own crowd. Since the protocol
+  whose queue differs from the respondent mix, as it will, should expect the
+  tiers to cover different fractions of its own crowd. Since the protocol
   is "work down the list until the kits run out", this affects labelling more
   than behaviour, but it is a real caveat on the tier percentages.
 
@@ -168,12 +163,11 @@ The target is **self-reported diagnosis**, not a lab result. Anyone who has
 diabetes but has never been diagnosed is labelled negative.
 
 That is exactly the population the project wants to find, and the dataset
-cannot see them. The consequence is specific and worth stating plainly: this
-model ranks people by *probability of having diagnosed diabetes*, and is used
-here as a proxy for *probability of having diabetes*. Since undiagnosed cases
-skew toward people with poor healthcare access, the model likely
-**under**-ranks exactly the population a screening event most wants to reach.
-This is a real weakness and it is not fixable *with this dataset*.
+cannot see them. The model ranks people by probability of having *diagnosed* diabetes and is
+used here as a proxy for probability of having diabetes. Since undiagnosed cases
+skew toward people with poor healthcare access, it likely **under**-ranks the
+population a screening event most wants to reach. That is not fixable with this
+dataset.
 
 It is, however, measurable with a different one. Section 4 applies the shipped
 card to NHANES, an examination survey that draws blood, and the fear turns out
@@ -211,7 +205,7 @@ The question becomes: *what does each piece of equipment actually buy you?*
   so all three tiers are evaluated on exactly the same people.
 - **Preprocessing:** ordinal codes with real ordering (age band, income,
   education, self-rated health) are kept as numbers and scaled; binary flags
-  pass through untouched. Nothing needs one-hot encoding — every categorical
+  pass through untouched. Nothing needs one-hot encoding, because every categorical
   here is either binary or a genuinely ordered scale.
 - **Models:** logistic regression, random forest, and histogram gradient
   boosting, each fitted at all three tiers (9 combinations).
@@ -230,7 +224,7 @@ The question becomes: *what does each piece of equipment actually buy you?*
   even though the winner is unlikely to change. Nothing in the recommendation
   depends on that margin.
 - **Selection metric: ROC-AUC**, chosen deliberately. The deliverable is a
-  *ranking* — a site works down a risk-sorted list until the kits run out — so
+  *ranking*, since a site works down a risk-sorted list until the kits run out, so
   what matters is whether higher-risk people sort above lower-risk people, not
   whether a probability crosses 0.5. Accuracy would be actively misleading
   here: predicting "nobody has diabetes" scores 86% accuracy and is worthless.
@@ -392,13 +386,13 @@ The second question is where almost everything happens. Adding age is worth
 each comfortably inside the ±0.005 width of its own interval.
 
 **Two questions reach 83% of a full 21-feature clinical workup**, by both
-measures — 83.1% of ranking skill above chance, and 83.0% of the cases the
+measures, 83.1% of ranking skill above chance and 83.0% of the cases the
 clinical model finds at the same testing capacity. Those questions are:
 
 1. *"Would you say that in general your health is excellent, very good, good, fair, or poor?"*
 2. *"Which age band are you in?"*
 
-The first alone separates the population 15-fold — prevalence runs from 2.5%
+The first alone separates the population 15-fold: prevalence runs from 2.5%
 among people answering *excellent* to 37.9% among those answering *poor*.
 
 **Why two, and not the number the rule picks.** A stopping rule was declared
@@ -417,7 +411,7 @@ from doing something useful.
 ### Does it hold up against an actual blood test?
 
 Every number so far is measured on held-out rows of BRFSS 2015. Same survey,
-same year, same sampling frame, and — critically — the same self-reported
+same year, same sampling frame, and, critically, the same self-reported
 label. Two questions remain open, and the second is the one that matters:
 
 1. Does the card work on people it was not sampled alongside?
@@ -429,8 +423,8 @@ telephone one, and it draws blood, so every examined adult carries a laboratory
 glycohemoglobin. HbA1c ≥ 6.5% is the American Diabetes Association's diagnostic
 threshold and it does not care whether anyone was ever told.
 
-The 65-cell card from `results/lookup_table.json` — survivorship floor included
-— was applied **by lookup, with nothing refitted**, to 16,373 examined adults
+The 65-cell card from `results/lookup_table.json`, survivorship floor included,
+was applied **by lookup, with nothing refitted**, to 16,373 examined adults
 across three cycles. Refitting on NHANES would have measured a model nobody
 deploys.
 
@@ -442,8 +436,8 @@ deploys.
 Both intervals exclude chance by a wide margin. The transfer figure of 0.8023
 is, if anything, slightly *above* what the card scores on held-out BRFSS rows,
 so nothing about it was specific to the survey it was built on. Against the lab
-outcome it gives up about 0.024 AUC — real, but small enough that the
-operational claim survives: 48.2% of laboratory-confirmed cases found by
+outcome it gives up about 0.024 AUC, small enough that the operational claim
+survives: 48.2% of laboratory-confirmed cases found by
 testing a fifth of the queue, 2.41× what queue order would return.
 
 Per cycle, on the lab outcome:
@@ -476,11 +470,11 @@ At 20% capacity the card flags:
 | Blood says diabetes, never told | 493 | **31.9%** |
 
 A 22.4-point gap. The AUC separating diagnosed from undiagnosed *within* the
-lab-positive group is 0.655 — well above the 0.50 that would mean the card
+lab-positive group is 0.655, well above the 0.50 that would mean the card
 cannot tell them apart. The declared limitation is real, and it is larger than
 comfortable.
 
-Three things follow, and none of them are that the tool should be discarded:
+Three consequences, none of them that the tool should be discarded:
 
 **It is still better than the alternative for this group.** 31.9% against the
 20% that queue order reaches is a lift of 1.6×. The people a screening event
@@ -494,8 +488,8 @@ recommendation rather than leaving it here.
 **It is a ceiling imposed by the label, not by the method.** The card is a good
 detector of *what a diagnosed case looks like*. Undiagnosed cases differ from
 diagnosed ones partly because they are earlier and milder, and partly because
-their owners have less contact with health care — which is the same access
-gradient the model reads as protective. Training on a lab-confirmed outcome
+their owners have less contact with health care, the same access gradient the
+model reads as protective. Training on a lab-confirmed outcome
 would attack this directly, and Section 7 says what that would take.
 
 ![External validation](../figures/external_validation.png)
@@ -504,7 +498,7 @@ would attack this directly, and Section 7 says what that would take.
 
 Comparing against random allocation is the easy comparison, and on its own it is
 not the honest one. A screening site deciding who to test today does not roll
-dice — it applies a guideline. The relevant question is whether a model beats
+dice; it applies a guideline. The relevant question is whether a model beats
 the guideline, so `src/baselines.py` implements three real ones exactly and
 scores them on the same held-out people.
 

@@ -3,7 +3,7 @@
 <meta name="description" content="Rank a screening queue for diabetes testing using two spoken questions and no clinical equipment. Validated against laboratory HbA1c on 16,373 NHANES adults.">
 <title>The Triage Dial</title>
 <style>
-  /* ---- Tokens: light is the base, both themes defined at token level ---- */
+  /* Tokens. Light is the base; both themes are defined at token level. */
   :root {
     --ground: #f9fbfa;
     --panel: #ffffff;
@@ -95,7 +95,7 @@
 
   .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
 
-  /* ---------------------------- Masthead ---------------------------- */
+  /* Masthead */
 
   .masthead { margin-bottom: 22px; }
 
@@ -113,7 +113,7 @@
     margin: 0; max-width: 62ch; color: var(--ink-soft); font-size: 16.5px;
   }
 
-  /* ------------------------------ Tabs ------------------------------ */
+  /* Tabs */
 
   .tabs {
     display: flex; gap: 4px; margin: 26px 0 20px; padding: 4px;
@@ -134,7 +134,7 @@
   }
   .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-  /* ----------------------------- Panels ----------------------------- */
+  /* Panels */
 
   .panel {
     background: var(--panel); border: 1px solid var(--rule);
@@ -154,7 +154,7 @@
 
   .panel-note { font-size: 13px; color: var(--ink-faint); margin: 0; }
 
-  /* --------------------- The dial: console layout -------------------- */
+  /* The dial: console layout */
 
   .console {
     display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
@@ -214,7 +214,7 @@
   .opt input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
   .opt input:active + span { transform: scale(.98); }
 
-  /* ------------------------- The gauge itself ------------------------ */
+  /* The gauge itself */
 
   .readout {
     background: var(--panel); border: 1px solid var(--rule);
@@ -281,7 +281,7 @@
     padding: 10px 13px; border-radius: 0 8px 8px 0; width: 100%;
   }
 
-  /* ---------------------- Contribution breakdown --------------------- */
+  /* Contribution breakdown */
 
   .contrib { display: flex; flex-direction: column; gap: 3px; }
 
@@ -306,7 +306,7 @@
     color: var(--ink-faint); min-width: 4.2rem; text-align: right;
   }
 
-  /* --------------------------- Upload zone --------------------------- */
+  /* Upload zone */
 
   .drop {
     border: 2px dashed var(--rule-strong); border-radius: 12px;
@@ -336,7 +336,7 @@
 
   input[type="file"] { display: none; }
 
-  /* ------------------------------ Tables ----------------------------- */
+  /* Tables */
 
   .scroller { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
 
@@ -365,7 +365,7 @@
   .legend-item { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
   .swatch { width: 12px; height: 12px; border-radius: 3px; }
 
-  /* ---------------------------- Planner ------------------------------ */
+  /* Planner */
 
   .planner-grid {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -387,7 +387,7 @@
   }
   .planner-output strong { font-variant-numeric: tabular-nums; }
 
-  /* ----------------------------- Notices ----------------------------- */
+  /* Notices */
 
   .caution {
     border: 1px solid var(--p1); background: var(--p1-wash); color: var(--p1);
@@ -431,7 +431,7 @@
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
 
-  /* ------------------------------ Print ------------------------------ */
+  /* Print */
 
   @media print {
     :root {
@@ -771,15 +771,10 @@
   const pct0 = v => Math.round(v * 100) + "%";
   const el = id => document.getElementById(id);
 
-  /* =====================================================================
-     The dial.
-
-     A 240-degree arc, drawn from -210deg to +30deg so the opening sits at
-     the bottom. The scale is capped rather than running to 100%: the
-     two-question model's highest cell is about 34%, so a 0-100 dial would
-     leave the needle bunched in the first third and every real difference
-     invisible. GAUGE_MAX is set from the data, not guessed.
-     ===================================================================== */
+  /* The dial: a 240-degree arc from -210deg to +30deg, so the opening sits at
+     the bottom. GAUGE_MAX comes from the data rather than running to 100% --
+     the card's highest cell is 45%, and a 0-100 scale would bunch every real
+     difference into the first third. */
 
   const GAUGE_START = -210;
   const GAUGE_SWEEP = 240;
@@ -903,7 +898,7 @@
     parts.marker.setAttribute("opacity", blank ? "0" : "1");
   }
 
-  /* ===================== Tabs ===================== */
+  /* Tabs */
 
   const TABS = ["triage", "intake", "upload", "evidence"];
 
@@ -921,7 +916,7 @@
 
   el("validation-n").textContent = VALIDATION.n_pooled.toLocaleString();
 
-  /* ===================== Triage tab ===================== */
+  /* Triage tab */
 
   let chosenHealth = null;
   let chosenAge = null;
@@ -1076,7 +1071,7 @@
     }
   }
 
-  /* ===================== Planner ===================== */
+  /* Planner */
 
   function curveFor(profile) {
     return DATA.yield_curves[profile] || DATA.yield_curves.general;
@@ -1134,7 +1129,7 @@
     }
   }
 
-  /* ===================== Full intake ===================== */
+  /* Full intake */
 
   const FIELD_BY_NAME = new Map(MODEL.fields.map(f => [f.name, f]));
   const intakeValues = new Map();
@@ -1410,7 +1405,7 @@
     }
   }
 
-  /* ===================== Upload ===================== */
+  /* Upload */
 
   const ALIAS_TO_FIELD = new Map();
   for (const field of MODEL.fields) {
@@ -1706,6 +1701,54 @@
     return lines.join("\n");
   }
 
+  /* Saving the ranked list.
+
+     Three hosts, three mechanisms. Opened from disk or served from a normal
+     web host, an anchor with a blob URL works. Inside the claude.ai artifact
+     viewer the page is not allowed to start its own download, and that anchor
+     fails silently -- there the host mediates saves instead. CSV is in the
+     viewer's extended type set and may not be enabled, so a rejection on the
+     extension retries the same bytes as .txt rather than failing. */
+  async function saveRanked() {
+    const button = el("download");
+    const body = rankedAsCSV();
+    const say = text => {
+      button.textContent = text;
+      setTimeout(() => { button.textContent = "Download CSV"; }, 3000);
+    };
+
+    const host =
+      typeof claude !== "undefined" && typeof claude.use === "function"
+        ? await claude.use("downloads").catch(() => null)
+        : null;
+
+    if (host) {
+      for (const name of ["ranked-queue.csv", "ranked-queue.txt"]) {
+        try {
+          await host.save({ filename: name, data: body });
+          say("Saved");
+          return;
+        } catch (error) {
+          if (error?.code === "extension_not_enabled") continue;
+          say(error?.code === "declined" ? "Save cancelled" : "Save failed — use Copy");
+          return;
+        }
+      }
+      say("Save failed — use Copy");
+      return;
+    }
+
+    const url = URL.createObjectURL(new Blob([body], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ranked-queue.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say("Saved");
+  }
+
   function readFile(file) {
     if (!file) return;
     const reader = new FileReader();
@@ -1749,20 +1792,10 @@
       setTimeout(() => { button.textContent = "Copy ranked list"; }, 2200);
     });
 
-    el("download").addEventListener("click", () => {
-      const blob = new Blob([rankedAsCSV()], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "ranked-queue.csv";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
+    el("download").addEventListener("click", () => { saveRanked(); });
   }
 
-  /* ===================== Evidence ===================== */
+  /* Evidence */
 
   function buildEvidence() {
     const table = el("validation");
@@ -1864,7 +1897,7 @@
       `measured, not merely suspected.`;
   }
 
-  /* ===================== Boot ===================== */
+  /* Boot */
 
   el("health-question").textContent = DATA.questions[0];
   el("age-question").textContent = DATA.questions[1];

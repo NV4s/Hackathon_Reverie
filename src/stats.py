@@ -1,20 +1,17 @@
-"""Uncertainty estimates for the numbers the report publishes.
+"""Bootstrap confidence intervals for the published numbers.
 
-Every headline figure in this project is a point estimate on a single 50,736-row
-test split. Without an interval a reader cannot tell which differences are real:
-the gap between the two-question and seventeen-question models is roughly five
-standard errors and clearly meaningful, while the gaps between consecutive
-questions after the second are small enough to be noise. Reporting the first
-without the second would be misleading.
+Every headline figure is a point estimate on one 50,736-row test split, and
+without intervals a reader cannot tell which differences are real. The gap
+between the two- and seventeen-question models is about five standard errors;
+the gaps between consecutive questions after the second are noise.
 
-The bootstrap is used rather than a closed form (Hanley-McNeil, DeLong) because
-the same routine then applies unchanged to the screening-yield statistics, which
-have no convenient analytic variance.
+Bootstrapped rather than closed-form (Hanley-McNeil, DeLong) so the same routine
+covers the screening-yield statistics, which have no convenient analytic
+variance.
 
-Paired comparisons resample *rows*, not models, so two models are always scored
-on the same resampled people. That removes the shared sampling variation and is
-why a paired interval on a difference is much tighter than the gap between two
-independent intervals.
+Paired comparisons resample rows, not models, so both models always see the same
+resampled people. That is why a paired interval on a difference is much tighter
+than the gap between two independent intervals.
 """
 
 import numpy as np

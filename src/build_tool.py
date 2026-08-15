@@ -2,7 +2,7 @@
 
 Keeping the data in results/lookup_table.json and injecting it at build time
 means the tool cannot drift from the model that produced it. Editing the
-numbers by hand is not possible, which is the point.
+numbers by hand is not possible.
 
 Usage:
     python src/build_tool.py

@@ -16,7 +16,7 @@
       "tuned_cv_roc_auc": 0.7905919669406591,
       "baseline_cv_roc_auc": 0.7902078943616356,
       "improvement": 0.0003840725790235089,
-      "search_seconds": 69.6
+      "search_seconds": 70.7
     },
     "plus_scale": {
       "best_params": {
@@ -29,7 +29,7 @@
       "tuned_cv_roc_auc": 0.8146719490144952,
       "baseline_cv_roc_auc": 0.814386525034417,
       "improvement": 0.00028542398007824765,
-      "search_seconds": 69.3
+      "search_seconds": 71.5
     },
     "plus_clinical": {
       "best_params": {
@@ -42,7 +42,7 @@
       "tuned_cv_roc_auc": 0.8303457771437142,
       "baseline_cv_roc_auc": 0.8299395329806876,
       "improvement": 0.0004062441630265923,
-      "search_seconds": 78.7
+      "search_seconds": 80.5
     }
   }
 }

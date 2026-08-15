@@ -1,24 +1,14 @@
-"""Download the CDC Diabetes Health Indicators dataset from the UCI repository.
+"""Download the CDC Diabetes Health Indicators dataset from UCI.
 
-The data is not committed to this repository. It is fetched here so provenance
-is unambiguous and nobody has to trust a CSV of unknown origin checked into git.
+Fetched rather than committed, so provenance is unambiguous. UCI dataset 891
+(DOI 10.24432/C53919), CC BY 4.0, from BRFSS 2015. Kaggle mirrors the same data
+but its API needs credentials; UCI serves it unauthenticated.
 
-Source: UCI ML Repository dataset 891, "CDC Diabetes Health Indicators"
-(DOI 10.24432/C53919), CC BY 4.0. The underlying survey is the CDC's
-Behavioral Risk Factor Surveillance System (BRFSS) 2015.
-
-Kaggle hosts a mirror of the same data, but its API requires credentials.
-UCI serves a direct unauthenticated download, so that is what we use.
-
-Integrity is enforced, not merely reported: a checksum mismatch aborts the run
-and nothing is written. A pipeline that keeps going on unverified data is
-exactly the failure this module exists to prevent. If upstream has legitimately
-republished the file, re-pin it deliberately with --allow-upstream-change.
+A checksum mismatch aborts and writes nothing. If upstream has legitimately
+republished, re-pin with --allow-upstream-change.
 
 Usage:
-    python src/fetch_data.py
-    python src/fetch_data.py --force                  # ignore the cache
-    python src/fetch_data.py --allow-upstream-change  # re-pin a changed file
+    python src/fetch_data.py [--force] [--allow-upstream-change]
 """
 
 import argparse

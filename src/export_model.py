@@ -1,33 +1,17 @@
 """Export a full-intake model the browser can run offline.
 
-The 65-cell card covers the two-question queue triage. This covers the other
-case: someone who already has numbers -- a BMI, a blood pressure history, a
-recent check-up -- and wants those numbers used.
+Covers the case the 65-cell card does not: someone who already has numbers and
+wants them used.
 
-Logistic regression is exported rather than the gradient boosting model that
-scores highest. That costs 0.0070 cross-validated AUC (0.8233 against 0.8303),
-and buys three things worth more than that margin here:
+Exports logistic regression rather than the higher-scoring gradient boosting
+(0.8233 against 0.8303 cross-validated). Coefficients reproduce scikit-learn
+exactly in the browser and decompose into per-answer contributions, so the page
+can explain a score instead of only asserting one. Exporting 300 trees would
+mean shipping a megabyte of thresholds and trusting the traversal to match.
 
-  1. It is exact in the browser. Forty-odd coefficients and the scaler's means
-     reproduce scikit-learn's output to floating-point, so the page cannot
-     silently disagree with the analysis in the report. Exporting a 300-tree
-     ensemble would mean shipping a megabyte of thresholds and hoping the
-     traversal matches.
-
-  2. It decomposes. Each feature's contribution to the log-odds is just
-     coefficient x scaled value, so the page can say *why* a score came out
-     where it did rather than only what it is. For a tool asking people to act
-     on a number, an unexplained number is close to useless.
-
-  3. It is auditable. A reader can check the shipped JSON against the
-     coefficients printed here.
-
-Unlike the models in train.py this one is fitted **without** class weighting.
-Balanced weights improve nothing about the ranking but shift every predicted
-probability up toward a 50% base rate, which is right for a ranking and wrong
-for a number displayed to a person as their risk. The exported model is
-calibrated to the population it was measured on; the Brier score below records
-how well.
+Fitted without class weighting, unlike train.py. Balanced weights leave the
+ranking alone but push every probability toward a 50% base rate, which is fine
+for a ranking and wrong for a number shown to a person as their risk.
 
 Usage:
     python src/export_model.py
@@ -160,10 +144,9 @@ FIELD_SPEC: dict[str, dict] = {
 def _validate_field_spec(features: list[str]) -> None:
     """Every modelled feature needs a field, and no alias may be ambiguous.
 
-    A feature with no spec would be scored by the browser but never collected,
-    so it would silently take its default -- producing a confident number from
-    an input the user was never shown. A duplicated alias would route an
-    uploaded column to whichever feature happened to be checked first.
+    A feature with no spec is scored but never collected, so it silently takes
+    its default. A duplicated alias routes an uploaded column to whichever
+    feature is checked first.
     """
     missing = sorted(set(features) - set(FIELD_SPEC))
     if missing:
@@ -187,11 +170,10 @@ def _validate_field_spec(features: list[str]) -> None:
 def build_export(pipeline, features: list[str], X_train) -> dict:
     """Flatten the fitted pipeline into plain numbers the browser can apply.
 
-    The ColumnTransformer emits the scaled numeric block first and the binary
-    passthrough block second, so the coefficient vector is walked in that order
-    rather than in the order of `features`. Getting this wrong would attach
-    every coefficient to the wrong question, and the result would still look
-    entirely plausible.
+    ColumnTransformer emits the scaled numeric block first and the binary
+    passthrough block second, so the coefficient vector is walked in that order,
+    not in the order of `features`. Walking it wrong attaches every coefficient
+    to the wrong question and still looks plausible.
     """
     transformer = pipeline.named_steps["preprocess"]
     model = pipeline.named_steps["model"]

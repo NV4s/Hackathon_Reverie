@@ -1,13 +1,10 @@
 """End-to-end checks that refit a model and compare against published results.
 
-The rest of the suite reads results/*.json and checks the write-up agrees with
-it. That cannot notice if the *model* changes, because a changed model does not
-rewrite those files until the pipeline is rerun.
-
-These tests close that gap. They refit the two-question model -- the cheapest
-one in the project, a few seconds on the full dataset -- and assert it still
-reproduces the number the report publishes. Anything that alters the seed, the
-estimator, the split, or the preprocessing will move that number and fail here.
+The rest of the suite reads results/*.json, which cannot notice a changed model
+-- those files only move when the pipeline is rerun. These refit the
+two-question model, the cheapest in the project, and assert it still reproduces
+the published number. A changed seed, estimator, split or preprocessing step
+will fail here.
 
 Marked slow: they need the downloaded dataset.
 """

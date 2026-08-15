@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import export_model as EM
@@ -53,6 +54,84 @@ class TestFieldSpec:
         for feature, spec in EM.FIELD_SPEC.items():
             assert spec["kind"] in {"band", "number", "binary"}, feature
             assert spec["label"], feature
+
+
+class TestBuildExport:
+    """build_export on a small fitted pipeline.
+
+    The published-JSON tests below cannot reach this: they read a committed
+    file, so a broken exporter still produces a passing suite until someone
+    reruns the pipeline.
+    """
+
+    @pytest.fixture(scope="class")
+    def fitted(self):
+        from sklearn.linear_model import LogisticRegression
+
+        rng = np.random.default_rng(0)
+        n = 400
+        frame = pd.DataFrame({
+            "Age": rng.integers(1, 14, n),
+            "GenHlth": rng.integers(1, 6, n),
+            "BMI": rng.normal(28, 5, n),
+            "HighBP": rng.integers(0, 2, n),
+            "Smoker": rng.integers(0, 2, n),
+        })
+        # A target that leans on GenHlth, so the coefficients are not all noise.
+        y = ((frame["GenHlth"] + rng.normal(0, 1, n)) > 3.5).astype(int)
+
+        features = ["Age", "GenHlth", "BMI", "HighBP", "Smoker"]
+        pipeline = P.make_pipeline(
+            features, LogisticRegression(max_iter=1000, random_state=0)
+        )
+        pipeline.fit(frame[features], y)
+        return pipeline, frame, features
+
+    def test_population_mean_is_the_training_mean(self, fitted):
+        pipeline, frame, features = fitted
+        export = EM.build_export(pipeline, features, frame)
+
+        for field in export["fields"]:
+            assert field["populationMean"] == pytest.approx(
+                frame[field["name"]].mean()
+            ), field["name"]
+
+    def test_binary_population_mean_is_not_zero(self, fitted):
+        """The fallback for an unanswered yes/no question must be its rate.
+
+        Using the scaler's mean instead would be 0 here -- silently answering
+        "no" for every binary question rather than "average".
+        """
+        pipeline, frame, features = fitted
+        export = EM.build_export(pipeline, features, frame)
+
+        binaries = [f for f in export["fields"] if f["name"] in ("HighBP", "Smoker")]
+        assert binaries
+        for field in binaries:
+            assert field["mean"] == 0.0
+            assert 0.2 < field["populationMean"] < 0.8
+
+    def test_coefficients_land_on_the_right_features(self, fitted):
+        """Guards the numeric-then-binary walk over the coefficient vector.
+
+        ColumnTransformer does not emit columns in the order of `features`, so
+        a wrong walk attaches every coefficient to the wrong question while
+        still producing a well-formed export.
+        """
+        pipeline, frame, features = fitted
+        export = EM.build_export(pipeline, features, frame)
+        by_name = {f["name"]: f["coefficient"] for f in export["fields"]}
+
+        # The target was built from GenHlth, so it must carry the largest
+        # coefficient. Any misalignment moves that weight onto another field.
+        assert max(by_name, key=lambda k: abs(by_name[k])) == "GenHlth"
+
+    def test_export_reproduces_the_pipeline(self, fitted):
+        pipeline, frame, features = fitted
+        export = EM.build_export(pipeline, features, frame)
+
+        drift = EM.verify_round_trip(export, pipeline, frame, features)
+        assert drift < 1e-9
 
 
 class TestPublishedWeights:

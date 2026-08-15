@@ -1,21 +1,14 @@
 """Hyperparameter search for the estimators used in the report.
 
-The first version of this project used stock scikit-learn defaults with a
-couple of hand-picked values, which is indefensible if a judge asks "why
-max_iter=300, learning_rate=0.06?" The honest answer was that nobody had
-looked. This script looks.
+Answers "why max_iter=300, learning_rate=0.06?" with something better than
+"nobody looked". Randomised search over cross-validated ROC-AUC on the training
+split only, so tuning cannot inflate the reported figures.
 
-Searching is done with randomised search over cross-validated ROC-AUC on the
-**training split only**, exactly like model selection in train.py. The test set
-is not involved at any point, so tuning cannot inflate the reported figures.
-
-The search is run per equipment tier, because the right amount of model
-capacity is not obviously the same for 17 conversational features as for 21
-including clinical measurements.
+Run per equipment tier, since the right capacity for 17 conversational features
+is not obviously the right capacity for 21 including clinical measurements.
 
 Usage:
-    python src/tune.py            # full search, a few minutes
-    python src/tune.py --quick    # small budget, for checking the plumbing
+    python src/tune.py [--quick]
 """
 
 import argparse

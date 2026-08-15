@@ -1,12 +1,9 @@
 """Guard the statistics published in reports/report.md and README.md.
 
-Every number in the write-up is supposed to come from results/*.json. This
-turns that promise into a test: it rebuilds each claim from the generated JSON
-and asserts the text still contains it.
-
-If a refactor changes a model, a split, or a rounding rule, the prose silently
-becomes wrong. That is the failure this catches -- the report is the
-deliverable, and a stale number in it is worse than a crash.
+Every number in the write-up should come from results/*.json. These rebuild
+each claim from the generated JSON and assert the text still contains it, so a
+refactor that changes a model, a split or a rounding rule fails here instead of
+leaving the prose quietly wrong.
 """
 
 from itertools import pairwise

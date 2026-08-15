@@ -1,0 +1,56 @@
+name: Deploy the Triage Dial
+
+# tool/ is committed and self-contained, so there is nothing to build here --
+# the job uploads the directory as-is and the site root becomes the tool.
+#
+# Requires a one-time setting this workflow cannot apply to itself:
+#   Settings -> Pages -> Source -> GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+      - claude/reveriehacks-track-selection-9ynoac
+    paths:
+      - "tool/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish rather than cancelling it, so the published site
+# is never left mid-swap.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tool was built
+        run: |
+          test -s tool/index.html
+          # build_tool.py substitutes these; one surviving means the committed
+          # page still has a placeholder where its data should be.
+          for token in __LOOKUP_DATA__ __MODEL_DATA__ __VALIDATION_DATA__; do
+            if grep -q "$token" tool/index.html; then
+              echo "::error::$token was never substituted -- run make pipeline"
+              exit 1
+            fi
+          done
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: tool
+      - id: deployment
+        uses: actions/deploy-pages@v4

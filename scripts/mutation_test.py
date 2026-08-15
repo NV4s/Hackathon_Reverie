@@ -287,6 +287,21 @@ def main() -> None:
             print(f"{i:3d}. [{kind:9s}] [{fname}] {label}")
         return
 
+    # The suite must be green before anything is mutated. run_suite() reports
+    # "caught" for any non-zero exit, so a single pre-existing failure makes
+    # every mutation look caught and the whole score meaningless. This has
+    # happened: an unrelated broken fixture once produced a spurious 30/30.
+    print("Checking the suite is green before mutating anything...")
+    if not run_suite():
+        print(
+            "\n  The test suite already fails. Every mutation would be scored\n"
+            "  'caught' against a red baseline, which measures nothing.\n"
+            "  Fix the suite, then rerun.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+    print("  green.\n")
+
     backup = Path(tempfile.mkdtemp()) / "src"
     shutil.copytree(SRC, backup)
 
