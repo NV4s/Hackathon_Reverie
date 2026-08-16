@@ -59,9 +59,27 @@ class TestDocumentValidity:
 
 class TestSelfContained:
     def test_loads_no_external_resources(self, html):
-        """It must work offline, from a USB stick, with no network."""
-        for tag in ("<link", "<script src", "<img", "@import", "url(http"):
-            assert tag not in html, f"external resource: {tag}"
+        """It must work offline, from a USB stick, with no network.
+
+        What matters is where a resource is fetched *from*, not which tag asks
+        for it. A <link rel="icon" href="data:..."> loads nothing and is fine;
+        a <link href="https://fonts..."> is not. Only resource-loading tags are
+        checked -- the footer's <a href="https://..."> citations are navigation
+        and must keep working.
+        """
+        loaders = r"link|script|img|iframe|source|video|audio|embed|object|use"
+        for match in re.finditer(
+            rf"<(?:{loaders})\b[^>]*?\b(?:src|href|data)\s*=\s*[\"']([^\"']+)",
+            html,
+            re.IGNORECASE,
+        ):
+            url = match.group(1).strip()
+            assert not re.match(r"(https?:)?//", url, re.IGNORECASE), (
+                f"resource fetched over the network: {url[:80]}"
+            )
+
+        for pattern in ("@import", "url(http", "url(//"):
+            assert pattern not in html, f"external resource: {pattern}"
 
     def test_makes_no_network_calls(self, html):
         for call in ("fetch(", "XMLHttpRequest", "WebSocket"):

@@ -1,0 +1,38 @@
+# Vercel only ever serves tool/, declared as outputDirectory in vercel.json.
+#
+# The Python files are excluded rather than merely unused. Vercel's zero-config
+# detection reads requirements.txt and pyproject.toml at the repository root,
+# decides the project is a Python app, and then fails looking for an entrypoint
+# it will never find:
+#
+#   No python entrypoint found. Set "tool.vercel.entrypoint" in pyproject.toml
+#
+# There is no entrypoint because there is no server. tool/index.html is a
+# self-contained static page: the model ships inside it as a few dozen numbers,
+# and it runs with the network off. Keeping these files out of the upload stops
+# the detection before it starts.
+
+requirements.txt
+pyproject.toml
+src/
+tests/
+scripts/
+Makefile
+
+# Analysis inputs and outputs. Large, and irrelevant to serving the page.
+data/
+results/
+figures/
+notebooks/
+reports/
+
+# A head-less fragment for embedding hosts that supply their own <head>.
+# It is not a valid standalone document, so it should not be reachable.
+tool/_artifact.html
+
+.github/
+.git/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

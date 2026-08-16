@@ -333,6 +333,26 @@ The workflow passes `enablement: true` to `actions/configure-pages`, which turns
 Pages on through the API. Without it the step fails on a repository that has
 never had Pages enabled, and the upload and deploy steps are skipped.
 
+### Deploying to Vercel
+
+`vercel.json` and `.vercelignore` are set up for it. Import the repository and
+deploy; no settings to change and nothing to configure in the dashboard.
+
+Vercel would otherwise read `requirements.txt` and `pyproject.toml` at the root,
+decide this is a Python app, and fail with:
+
+```
+No python entrypoint found. Set "tool.vercel.entrypoint" in pyproject.toml
+```
+
+There is no entrypoint because there is no server. `vercel.json` declares
+`framework: null`, empty install and build commands, and `outputDirectory:
+"tool"`, so the site root *is* the tool. `.vercelignore` then keeps the Python
+files out of the upload entirely, so the detection never runs.
+
+The same config works on Netlify, Cloudflare Pages, or any static host: publish
+directory `tool`, no build command.
+
 ## Honesty notes
 
 1. **The target is self-reported diagnosis, not a lab result**, and that costs
