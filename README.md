@@ -4,7 +4,7 @@
 
 ReverieHacks 2026 — Datathon track
 
-**[Try the Triage Dial](https://rawcdn.githack.com/NV4s/Hackathon_Reverie/64ac90ddd3f860cfa8fd0d16795eb42c64917314/tool/index.html)** ·
+**[Try the Triage Dial](https://nv4s.github.io/Hackathon_Reverie/)** ·
 [Full report](reports/report.md) ·
 [EDA notebook](notebooks/eda.ipynb)
 
@@ -323,18 +323,15 @@ tool/index.html         The Triage Dial (self-contained, works offline)
 `tool/index.html` is one self-contained file, so anything that can serve a
 static page will do.
 
-| | Needs | |
-|---|---|---|
-| [rawcdn.githack.com](https://rawcdn.githack.com/NV4s/Hackathon_Reverie/64ac90ddd3f860cfa8fd0d16795eb42c64917314/tool/index.html) | nothing | Serves this repo's own `tool/index.html`, pinned to a commit. Public, no sign-in. |
-| `nv4s.github.io/Hackathon_Reverie/` | Pages enabled | The canonical URL, from `.github/workflows/pages.yml`. |
-| Local | a browser | `git clone`, then open `tool/index.html`. No server, no build step. |
+| | |
+|---|---|
+| **[nv4s.github.io/Hackathon_Reverie](https://nv4s.github.io/Hackathon_Reverie/)** | Live. Public, no sign-in. Redeployed by `.github/workflows/pages.yml` on every push that touches `tool/`. |
+| [rawcdn.githack.com](https://rawcdn.githack.com/NV4s/Hackathon_Reverie/64ac90ddd3f860cfa8fd0d16795eb42c64917314/tool/index.html) | A mirror through a third-party CDN, pinned to a commit, if the Pages site is ever down. |
+| Local | `git clone`, then open `tool/index.html`. No server, no build step, no network. |
 
-The githack link is a third-party CDN, not a host this project controls. It is
-listed first because it works without configuring anything, which the Pages URL
-currently does not: the workflow's `configure-pages` step fails on a repository
-that has never had Pages turned on. The workflow now passes `enablement: true`
-to turn it on itself. If that is refused, switch **Settings → Pages → Source**
-to **GitHub Actions** and re-run the workflow.
+The workflow passes `enablement: true` to `actions/configure-pages`, which turns
+Pages on through the API. Without it the step fails on a repository that has
+never had Pages enabled, and the upload and deploy steps are skipped.
 
 ## Honesty notes
 
